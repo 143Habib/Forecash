@@ -21,7 +21,7 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 | Screen | What it demonstrates |
 | --- | --- |
 | **Landing** | A glowing cash terrain whose front ridge is the 30-day forecast, today's cash, and a scrubbable 30-day strip with the shortfall marked |
-| **Today** | One huge cash figure, a SHORT stamp, read-aloud briefing, the 30-day strip, this month's ledger |
+| **Today** | One huge cash figure, a "Short" alert tag, read-aloud briefing, the 30-day strip, this month's ledger |
 | **Add records** | Picture tiles (sale, rent, transport, electricity, wages, tea) for non-readers; a Banglish voice note turned into drafts you check and save; bill photo and bKash/Nagad SMS (all scripted) |
 | **Cash radar** | A "what if a customer pays late?" slider that moves the forecast live; rescue plans A and B |
 | **Customers** | Who owes what, tagged by payment habit, and a polite reminder in Bangla or English |
