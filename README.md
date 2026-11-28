@@ -14,21 +14,21 @@ Most small businesses in Bangladesh keep records in notebooks, SMS alerts and me
 
 ## What the prototype shows
 
-Forecash is designed as one object: the carbon-copy **cash memo book** every Bangladeshi shop already writes in. Each record is a memo, the next 30 days show through as the carbon impression underneath, and the day cash runs short is **stamped**. The landing page and every app screen share this design, in a **light mode** (the memo's top copy) and a **dark mode** (the carbon sheet).
+The landing page and every app screen share one green-neon design, in **dark** and **light** mode. Neon always carries meaning: green for your cash and forecast, lime for the main action, red for danger. Motion is smooth throughout (screen and theme transitions, count-up figures, scroll reveals) and switches off for people who prefer reduced motion.
 
 Built for owners who may not read comfortably: every key fact comes as **a picture, a colour, a big number and a voice**.
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | The memo pad: headline, today's cash slip, and a scrubbable 30-day carbon strip with the shortfall stamped |
+| **Landing** | A glowing cash terrain whose front ridge is the 30-day forecast, today's cash, and a scrubbable 30-day strip with the shortfall marked |
 | **Today** | One huge cash figure, a SHORT stamp, read-aloud briefing, the 30-day strip, this month's ledger |
-| **Add records** | Picture tiles (sale, rent, transport, electricity, wages, tea) for non-readers; a Banglish voice note turned into memos that tear off along the perforation; bill photo and bKash/Nagad SMS (all scripted) |
+| **Add records** | Picture tiles (sale, rent, transport, electricity, wages, tea) for non-readers; a Banglish voice note turned into drafts you check and save; bill photo and bKash/Nagad SMS (all scripted) |
 | **Cash radar** | A "what if a customer pays late?" slider that moves the forecast live; rescue plans A and B |
-| **Customers** | A dues book with stamps by payment habit, and a polite reminder in Bangla or English |
-| **Loans** | Offers compared by true yearly cost; the "9% flat" trap stamped |
+| **Customers** | Who owes what, tagged by payment habit, and a polite reminder in Bangla or English |
+| **Loans** | Offers compared by true yearly cost; the "9% flat" trap flagged |
 | **Insights** | Margins, market watch and three ways forward |
-| **Passport** | A certified carbon copy of the owner's cash discipline, checkable by QR |
-| **Alerts** | Stamped notices and how alerts behave |
+| **Passport** | A signed summary of the owner's cash discipline, checkable by QR |
+| **Alerts** | Alerts by level and how they behave |
 
 Every screen has a **Listen** button that reads its key fact aloud using the phone's own voice (no data leaves the device), a Bangla/English switch, and a light/dark switch that remembers the choice.
 
@@ -46,7 +46,7 @@ npm run preview   # serve the production build
 ## Tech stack (Round 1)
 
 - React 19, TypeScript, Vite
-- Hand-written CSS and inline SVG (charts, icons, stamps); no UI or chart library
+- Hand-written CSS, inline SVG and one canvas animation; no UI, chart or animation library
 - Google Fonts: Anek Bangla (Bangla and Latin), Martian Mono (serial numbers and figures)
 - Browser Speech Synthesis for read-aloud (built into the browser; no AI service is called)
 - Hosted as a static site on Vercel
