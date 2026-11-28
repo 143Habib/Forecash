@@ -1,225 +1,147 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import { Icon, Logo } from '../components/Icon';
 import { CashTerrain } from '../components/CashTerrain';
-import { RESERVE, dayDate, project, realistic, transcript } from '../data';
+import { CountUp, DayStrip, LangSwitch, Listen, Perf, Serial, Stamp, ThemeSwitch } from '../components/Memo';
+import { RESERVE, START_CASH, project, realistic } from '../data';
 import { taka, useLang } from '../i18n';
-import '../landing.css';
 
 const values = project(realistic);
-const shortfall = RESERVE - Math.min(...values);
-const breach = dayDate(values.findIndex((v) => v < RESERVE)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const breach = values.findIndex((v) => v < RESERVE);
 
-const SECTORS = ['Garments', 'Retail shops', 'Pharmacies', 'Wholesale', 'Restaurants', 'Electronics', 'Agro traders', 'Hardware', 'Boutiques', 'Printing', 'Light engineering', 'Grocery'];
+const SECTORS = [
+  ['shop', 'Small shops', 'মুদি দোকান'], ['truck', 'Street vendors', 'ফেরিওয়ালা'], ['coins', 'Garments & fabric', 'গার্মেন্টস ও কাপড়'],
+  ['cup', 'Tea stalls & food', 'চায়ের দোকান'], ['bolt', 'Repair & electrics', 'মেরামত'], ['wage', 'Rural workers', 'গ্রামের শ্রমিক'],
+] as const;
 
-const STEPS = [
-  ['Capture', 'Voice, photo, SMS or typing, in Bangla, Banglish or English.'],
-  ['Understand', 'Each payment becomes a draft the owner checks before saving.'],
-  ['Forecast', 'An exact cash engine projects the next 30 days and finds the crunch.'],
-  ['Decide', 'Ranked rescue plans with the maths shown. The owner approves every step.'],
-];
-
-const STATS: { n: number; dec?: number; suffix: string; label: string }[] = [
-  { n: 7.8, dec: 1, suffix: 'M+', label: 'cottage, micro, small and medium businesses in Bangladesh' },
-  { n: 17.7, dec: 1, suffix: '%', label: 'real yearly cost of a “9% flat” loan' },
-  { n: 30, suffix: ' days', label: 'of cash seen ahead, every morning' },
-  { n: 0, suffix: '', label: 'times Forecash moves money. People decide.' },
-];
-
-/** Reveal-on-scroll, count-up numbers and pointer parallax, without extra libraries. */
-function useMotion(root: React.RefObject<HTMLDivElement | null>) {
+/** Sections slide up as they enter; without JS or with reduced motion they are simply there. */
+function useReveal(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const t = e.target as HTMLElement;
-        t.classList.add('in');
-        if (t.dataset.count !== undefined) {
-          const end = Number(t.dataset.count);
-          const dec = Number(t.dataset.dec ?? 0);
-          if (reduce) { t.textContent = end.toFixed(dec); }
-          else {
-            const t0 = performance.now();
-            const tick = (now: number) => {
-              const k = Math.min(1, (now - t0) / 1400);
-              t.textContent = (end * (1 - Math.pow(1 - k, 3))).toFixed(dec);
-              if (k < 1) requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-          }
-        }
-        io.unobserve(t);
-      }
-    }, { threshold: 0.2 });
-    el.querySelectorAll('.rv, [data-count]').forEach((n) => io.observe(n));
-
-    const hero = el.querySelector<HTMLElement>('.lx-hero');
-    const onMove = (e: PointerEvent) => {
-      if (!hero || reduce) return;
-      const r = hero.getBoundingClientRect();
-      hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-      hero.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-    };
-    hero?.addEventListener('pointermove', onMove);
-    return () => { io.disconnect(); hero?.removeEventListener('pointermove', onMove); };
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    el.classList.add('js-motion');
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+    el.querySelectorAll('.rv').forEach((n) => io.observe(n));
+    return () => io.disconnect();
   }, [root]);
 }
 
-function Dots() {
-  return <span className="lx-dots" aria-hidden="true"><i /><i /><i /></span>;
-}
-
 export function Landing() {
-  const { t, lang, setLang } = useLang();
-  const root = useRef<HTMLDivElement>(null);
-  useMotion(root);
+  const { lang } = useLang();
   const bn = lang === 'bn';
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
+
+  const say = {
+    en: 'Forecash is a cash memo book that sees tomorrow. Speak your sales and costs in Bangla. It warns you weeks before cash runs short, shows the true cost of any loan, and builds a record that helps you get a fair loan. It never moves your money.',
+    bn: 'ফোরক্যাশ এমন একটি ক্যাশ মেমো খাতা যা আগামীকাল দেখতে পায়। বাংলায় আপনার বিক্রি ও খরচ বলুন। ক্যাশ কমে যাওয়ার কয়েক সপ্তাহ আগেই সতর্ক করে, যেকোনো ঋণের আসল খরচ দেখায়, আর ন্যায্য ঋণ পেতে সাহায্য করে। এটি কখনো আপনার টাকা নাড়াচাড়া করে না।',
+  };
 
   return (
-    <div className="lx" ref={root}>
-      <header className="lx-nav">
-        <a className="brand" href="#/"><Logo size={30} /> <span>Forecash</span></a>
-        <nav>
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#impact">Impact</a>
-        </nav>
-        <div className="lx-nav-r">
-          <button className="lx-lang" onClick={() => setLang(bn ? 'en' : 'bn')}>{bn ? 'English' : 'বাংলা'}</button>
-          <a className="lx-btn lime sm" href="#/app/today">{t('Open the prototype')} <Icon name="arrow" size={15} /></a>
-        </div>
-      </header>
-
-      <section className="lx-hero">
-        <CashTerrain />
-        <div className="lx-hero-in">
-          <a className="lx-badge up" href="#/app/radar"><b>New</b> Round 1 prototype for Aethermind 2026 <Icon name="arrow" size={13} /></a>
-          <h1 className="up">
-            {bn ? t('See tomorrow’s cash today.') : <>See tomorrow’s cash <em>today.</em></>}
-          </h1>
-          <p className="lx-lead up">An AI cash copilot for growing businesses in Bangladesh. It warns you <b>weeks before cash runs short</b>,
-            builds a rescue plan from your own records and shows the true cost of every loan. It never moves money.</p>
-          <div className="lx-cta up">
-            <a className="lx-btn lime" href="#/app/today">{t('Open the prototype')} <Icon name="arrow" size={18} /></a>
-            <a className="lx-btn glass" href="#/app/add"><Icon name="mic" size={18} /> Try the voice note</a>
+    <div className="land" ref={root}>
+      <div className="land-pad sheet">
+        <header className="memohead">
+          <a className="brand" href="#/"><Logo size={32} /> Forecash <span className="brand-sub">{bn ? 'ক্যাশ মেমো' : 'Cash memo'}</span></a>
+          <nav aria-label="Sections">
+            <a href="#how">{bn ? 'কীভাবে কাজ করে' : 'How it works'}</a>
+            <a href="#fair">{bn ? 'ন্যায্য ঋণ' : 'Fair credit'}</a>
+            <a href="#impact">{bn ? 'প্রভাব' : 'Impact'}</a>
+          </nav>
+          <div className="tools">
+            <Serial n={28} />
+            <span className="datefield">28 · 11 · 2026</span>
+            <LangSwitch /><ThemeSwitch />
+            <a className="btn primary sm" href="#/app/today">{bn ? 'মেমো খাতা খুলুন' : 'Open the memo book'}</a>
           </div>
-          <ul className="lx-checks up">
-            <li><Icon name="check" size={14} /> Bangla, Banglish, English</li>
-            <li><Icon name="check" size={14} /> Owner approves every step</li>
-            <li><Icon name="check" size={14} /> Sample data, no sign-up</li>
+        </header>
+
+        <div className="land-top">
+          <CashTerrain />
+          <h1 className="lt-h">{bn ? <>আগামীকালের ক্যাশ <span>আজই দেখুন।</span></> : <>See tomorrow’s cash <span>today.</span></>}</h1>
+
+          <div className="lt-cash" aria-label={bn ? 'আজকের ক্যাশ, নমুনা ব্যবসা' : 'Cash today, sample business'}>
+            <span className="lt-cash-k"><Serial n={28} /> {bn ? 'রহিম গার্মেন্টস · আজ হাতে' : 'Rahim Garments · cash in hand today'}</span>
+            <CountUp className="impress" value={START_CASH} />
+            <Stamp kind="short" big land delay={700} tilt={-8} label={bn ? 'ঘাটতি · ৪ ডিসে' : 'Short · Fri 4 Dec'} />
+          </div>
+
+          <p className="land-lead lt-lead">{bn
+            ? <>বাংলায় বিক্রি আর খরচ বলুন। Forecash <b>ক্যাশ কমার কয়েক সপ্তাহ আগেই সতর্ক করে</b><span className="lead-more">, প্রতিটি কথাকে মেমো বানায়, আর এমন হিসাব তৈরি করে যা দেখিয়ে ন্যায্য ঋণ পাওয়া যায়। টাকা কখনো নাড়াচাড়া করে না</span>।</>
+            : <>Say your sales and costs out loud. Forecash <b>warns you weeks before cash runs short</b><span className="lead-more">, turns every word into a memo, and builds a record a lender can trust. It never moves your money</span>.</>}</p>
+
+          <ul className="memo-lines lt-lines" aria-label={bn ? 'আজকের মেমো' : 'Today’s memos'}>
+            <li><Icon name="shop" size={18} /><span>{bn ? 'দোকান ভাড়া' : 'Shop rent'}</span><Stamp kind="paid" tilt={-3} /><span className="num">−5,000</span></li>
+            <li><Icon name="sms" size={18} /><span>{bn ? 'রহিম · বিকাশ' : 'Rahim · bKash'}</span><Stamp kind="paid" tilt={2} label={bn ? 'জমা' : 'In'} /><span className="num pos">+12,000</span></li>
+            <li><Icon name="bolt" size={18} /><span>{bn ? 'বিদ্যুৎ বিল' : 'Electricity'}</span><Stamp kind="due" tilt={-2} /><span className="num">−1,850</span></li>
           </ul>
-        </div>
 
-        <div className="lx-float">
-          <a className="lx-wcard c1" href="#/app/radar" style={{ '--d': '0s' } as CSSProperties}>
-            <Dots /><span className="lx-wt">Cash radar</span>
-            <strong className="red">{breach}</strong>
-            <span className="lx-ws">{taka(shortfall, lang)} below your reserve</span>
-            <span className="lx-bar"><i style={{ width: '72%' }} /></span>
-          </a>
-          <a className="lx-wcard c2" href="#/app/add" style={{ '--d': '-2s' } as CSSProperties}>
-            <Dots /><span className="lx-wt">Voice to drafts</span>
-            <span className="lx-quote">“{transcript.split('.')[0]}…”</span>
-            <span className="lx-chips"><i>Rent −5,000</i><i>Transport −300</i><i>+12,000</i></span>
-          </a>
-          <a className="lx-wcard c3" href="#/app/loans" style={{ '--d': '-4s' } as CSSProperties}>
-            <Dots /><span className="lx-wt">True loan cost</span>
-            <strong>9% flat <Icon name="arrow" size={16} /> <span className="lime-t">17.7%</span></strong>
-            <span className="lx-ws">real yearly cost, shown before you sign</span>
-          </a>
-        </div>
-      </section>
-
-      <section className="lx-marquee" aria-label="Built for these businesses">
-        <p>Built for the businesses that keep Bangladesh running</p>
-        <div className="lx-track">
-          {[...SECTORS, ...SECTORS].map((s, i) => <span key={i} aria-hidden={i >= SECTORS.length}><Icon name="spark" size={14} /> {s}</span>)}
-        </div>
-      </section>
-
-      <section id="features" className="lx-sec">
-        <span className="lx-kicker rv">What Forecash does</span>
-        <h2 className="rv">Cash clarity that <em>grows</em> with you.</h2>
-        <div className="lx-bento">
-          <article className="lx-card rv">
-            <div className="lx-ch"><span className="lx-ic"><Icon name="mic" /></span><h3>Talk, don’t type</h3></div>
-            <p>Say a week of spending in one Banglish voice note. Each payment becomes its own draft to check.</p>
-            <div className="lx-viz voice" aria-hidden="true">
-              <div className="lx-wave">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>
-              <div className="lx-drafts"><i>Shop rent · −5,000</i><i>Transport · −300</i><i>From Rahim · +12,000</i></div>
-            </div>
-          </article>
-          <article className="lx-card rv">
-            <div className="lx-ch"><span className="lx-ic"><Icon name="radar" /></span><h3>See the crunch early</h3></div>
-            <p>A 30-day outlook that learns how late each customer really pays and names the day cash drops below your reserve.</p>
-            <div className="lx-viz" aria-hidden="true">
-              <svg viewBox="0 0 300 140" className="lx-spark">
-                <defs>
-                  <linearGradient id="lxfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2ee59d" stopOpacity=".35" /><stop offset="1" stopColor="#2ee59d" stopOpacity="0" /></linearGradient>
-                </defs>
-                <line x1="0" x2="300" y1="92" y2="92" className="res" />
-                <path d="M0 40 C40 38 50 44 70 60 S95 110 120 112 S190 116 210 104 S240 30 300 22 L300 140 L0 140Z" fill="url(#lxfill)" className="area" />
-                <path d="M0 40 C40 38 50 44 70 60 S95 110 120 112 S190 116 210 104 S240 30 300 22" className="line" pathLength={1} />
-                <circle cx="88" cy="92" r="5" className="dot" />
-              </svg>
-              <span className="lx-tip">↓ {breach}</span>
-            </div>
-          </article>
-          <article className="lx-card rv">
-            <div className="lx-ch"><span className="lx-ic"><Icon name="shield" /></span><h3>Borrow on fair terms</h3></div>
-            <p>Offers compared on true yearly cost, and a signed cash-flow passport a lender can check by QR.</p>
-            <div className="lx-viz rings" aria-hidden="true">
-              <span className="r r1" /><span className="r r2" /><span className="r r3" />
-              <span className="core"><Icon name="shield" size={22} /></span>
-              <i className="p p1" /><i className="p p2" /><i className="p p3" />
-            </div>
-          </article>
-        </div>
-        <div className="lx-mini">
-          <div className="rv"><Icon name="sms" /><b>bKash, Nagad and bank SMS</b><span>become one-tap drafts. OTP and PIN messages are never stored.</span></div>
-          <div className="rv"><Icon name="spark" /><b>Rescue plans</b><span>collect early, split a bill or take the cheapest loan, each proved with exact maths.</span></div>
-          <div className="rv"><Icon name="globe" /><b>Bangla first</b><span>the whole app works in Bangla, Banglish or English.</span></div>
-        </div>
-      </section>
-
-      <section className="lx-stats">
-        {STATS.map((s) => (
-          <div key={s.label} className="rv">
-            <b><span data-count={s.n} data-dec={s.dec ?? 0}>0</span>{s.suffix}</b>
-            <span>{s.label}</span>
+          <div className="land-cta lt-cta">
+            <a className="btn primary" href="#/app/add"><Icon name="mic" size={20} /> {bn ? 'হিসাব বলুন' : 'Speak a record'}</a>
+            <a className="btn ghost" href="#/app/today">{bn ? 'মেমো খাতা খুলুন' : 'Open the memo book'} <Icon name="arrow" size={18} /></a>
+            <Listen text={say} />
           </div>
-        ))}
-      </section>
+        </div>
 
-      <section id="how" className="lx-sec">
-        <span className="lx-kicker rv">How it works</span>
-        <h2 className="rv">From a voice note to a decision in four steps.</h2>
-        <ol className="lx-steps">
-          {STEPS.map(([title, body], i) => (
-            <li key={title} className="rv" style={{ '--i': i } as CSSProperties}>
-              <span className="n">0{i + 1}</span><h3>{title}</h3><p>{body}</p>
-            </li>
-          ))}
+        <Perf />
+        <div className="land-carbon">
+          <div className="block-h"><h2><Icon name="radar" /> {bn ? 'আগামী ৩০ দিন, কার্বনে আগেই ছাপা' : 'The next 30 days, already pressed through'}</h2><span className="muted small">{bn ? 'দিনগুলোর ওপর আঙুল টানুন' : 'Drag across the days'}</span></div>
+          <DayStrip values={values} start={breach} label={bn ? 'আগামী ৩০ দিনের ক্যাশ' : 'Next 30 days of cash, sample business'} />
+        </div>
+      </div>
+
+      <section id="how" className="pad-sheet sheet rv">
+        <Serial n={29} />
+        <h2>{bn ? 'একটি ভয়েস নোট থেকে একটি সিদ্ধান্ত।' : 'From one voice note to one clear decision.'}</h2>
+        <p className="sub">{bn ? 'পড়তে বা টাইপ করতে হয় না। ছবি, রং আর বড় সংখ্যায় সব বোঝা যায়, আর সবকিছু পড়ে শোনানো যায়।' : 'No reading or typing needed. Every answer comes as a picture, a colour, a big number and a voice.'}</p>
+        <ol className="howto">
+          <li><span className="hi"><Icon name="mic" size={26} /></span><h3>{bn ? 'বলুন' : 'Speak'}</h3><p>{bn ? 'পুরো সপ্তাহের বিক্রি-খরচ একবারে বলুন, বা বিলের ছবি তুলুন, বা বিকাশ-নগদের SMS দিন।' : 'Say a week of sales and costs in one go, snap a paper bill, or let bKash and Nagad SMS come in.'}</p><Stamp kind="info" label={bn ? 'ভয়েস' : 'Voice'} /></li>
+          <li><span className="hi"><Icon name="check" size={26} /></span><h3>{bn ? 'মিলিয়ে নিন' : 'Check'}</h3><p>{bn ? 'প্রতিটি টাকা আলাদা মেমো হয়। আপনি দেখে নিয়ে রাখেন।' : 'Each amount becomes its own memo. You check it before it is kept.'}</p><Stamp kind="saved" /></li>
+          <li><span className="hi"><Icon name="radar" size={26} /></span><h3>{bn ? 'আগামীকাল দেখুন' : 'See ahead'}</h3><p>{bn ? 'কোন গ্রাহক সত্যিই কবে টাকা দেন তা শিখে ৩০ দিনের ক্যাশ দেখায়।' : 'It learns when each customer really pays and shows your cash for the next 30 days.'}</p><Stamp kind="short" /></li>
+          <li><span className="hi"><Icon name="spark" size={26} /></span><h3>{bn ? 'সিদ্ধান্ত নিন' : 'Decide'}</h3><p>{bn ? 'ঘাটতি মেটানোর পরিকল্পনা, পুরো হিসাবসহ। আপনার হ্যাঁ ছাড়া কিছুই হয় না।' : 'Plans to close the gap, with the maths shown. Nothing happens without your yes.'}</p><Stamp kind="best" /></li>
         </ol>
       </section>
 
-      <section id="impact" className="lx-impact rv">
-        <div>
-          <span className="lx-kicker">UN SDG target 8.3</span>
-          <h2>Helping small businesses <em>grow</em>, with access to fair finance.</h2>
-          <p>Forecash turns notebooks and voice notes into records a lender can verify, warns owners before a cash crunch and
-            helps them borrow on fair terms. Success is cash gaps caught early, cheaper credit taken, and businesses that
-            get a loan with their cash-flow passport (SDG indicator 9.3.2).</p>
+      <section id="fair" className="pad-sheet sheet pink rv">
+        <Serial n={30} />
+        <h2>{bn ? 'যাদের ব্যাংক দেখতে পায় না, তাদের জন্য ন্যায্য ঋণ।' : 'Fair credit for people banks cannot see.'}</h2>
+        <div className="math">
+          <div>
+            <p className="sub" style={{ marginTop: 0 }}>{bn ? '“৯% ফ্ল্যাট” শুনতে সস্তা। কিন্তু মাসে মাসে শোধ করলেও সুদ ধরা হয় পুরো টাকার ওপর।' : '“9% flat” sounds cheap. But you pay interest on the full amount all year, even while you repay it month by month.'}</p>
+            <div className="calc" style={{ marginTop: 20 }}>
+              <div><span>{bn ? 'ঋণ' : 'Loan'}</span><span>{taka(200_000, lang)}</span></div>
+              <div><span>{bn ? 'বলা হার' : 'Rate quoted'}</span><s>9% flat</s></div>
+              <div><span>{bn ? '১২ মাসে সুদ' : 'Interest over 12 months'}</span><span>{taka(18_000, lang)}</span></div>
+              <div className="tot"><span>{bn ? 'আসল বার্ষিক খরচ' : 'True yearly cost'}</span><span className="neg">17.7%</span></div>
+            </div>
+          </div>
+          <div>
+            <div className="bigrate"><b>17.7%</b><Stamp kind="trap" big /></div>
+            <p className="sub">{bn ? 'প্রতিটি মেমো একটি ক্যাশ-ফ্লো পাসপোর্ট গড়ে তোলে: স্বাক্ষরিত হিসাব যা ব্যাংক বা এনজিও QR দিয়ে যাচাই করতে পারে। বেতনের কাগজ ছাড়াই ঋণের ইতিহাস।' : 'Every memo also builds a cash-flow passport: a signed summary a bank or NGO can check by QR. A credit history from the records you already make, no salary papers needed.'}</p>
+            <div className="land-cta"><a className="btn ghost" href="#/app/loans">{bn ? 'ঋণ তুলনা দেখুন' : 'Compare loans'}</a><a className="btn ghost" href="#/app/passport">{bn ? 'পাসপোর্ট দেখুন' : 'See the passport'}</a></div>
+          </div>
         </div>
-        <a className="lx-btn lime" href="#/app/today">{t('Open the prototype')} <Icon name="arrow" size={18} /></a>
       </section>
 
-      <footer className="lx-foot">
-        <span><Logo size={22} /> Forecash · Team Kemon Dilam Bondhura · Aethermind 2026</span>
-        <span>Open source (MIT) · Round 1 static prototype · sample data only</span>
+      <section id="impact" className="pad-sheet sheet yellow rv">
+        <Serial n={31} />
+        <h2>{bn ? 'যে দোকানগুলো বাংলাদেশ চালায়, তাদের জন্য তৈরি।' : 'Made for the shops that keep Bangladesh running.'}</h2>
+        <ul className="sectors">{SECTORS.map(([ic, en, b]) => <li key={en}><Icon name={ic} size={18} /> {bn ? b : en}</li>)}</ul>
+        <div className="math">
+          <div className="calc">
+            <div><span>{bn ? 'বাংলাদেশে কুটির, ক্ষুদ্র ও মাঝারি প্রতিষ্ঠান' : 'Cottage, micro, small and medium businesses in Bangladesh'}</span><b>7.8M+</b></div>
+            <div><span>{bn ? '“৯% ফ্ল্যাট” ঋণের আসল খরচ' : 'Real yearly cost of a “9% flat” loan'}</span><b>17.7%</b></div>
+            <div className="tot"><span>{bn ? 'Forecash কতবার আপনার টাকা নাড়ায়' : 'Times Forecash moves your money'}</span><b>0</b></div>
+          </div>
+          <p className="sub" style={{ marginTop: 0 }}>{bn ? 'জাতিসংঘের টেকসই উন্নয়ন লক্ষ্য ৮.৩: ক্ষুদ্র ও মাঝারি ব্যবসার বৃদ্ধি ও আর্থিক সেবায় প্রবেশ। আমরা মাপি: আগে ধরা পড়া ঘাটতি, কম খরচের ঋণ, আর পাসপোর্ট দিয়ে পাওয়া ঋণ।' : 'UN SDG target 8.3: growth of micro, small and medium businesses and their access to financial services. We count cash gaps caught early, cheaper credit taken, and loans won with a passport.'}</p>
+        </div>
+        <div className="closing">
+          <Stamp kind="signed" big label={bn ? 'এসডিজি ৮.৩' : 'SDG 8.3'} tilt={-5} />
+          <a className="btn primary" href="#/app/today">{bn ? 'মেমো খাতা খুলুন' : 'Open the memo book'} <Icon name="arrow" size={18} /></a>
+        </div>
+      </section>
+
+      <footer className="pad-back">
+        <span><Logo size={22} /> Forecash · Team Kemon Dilam Bondhura · BRAC Aethermind 2026</span>
+        <span>{bn ? 'ওপেন সোর্স (MIT) · রাউন্ড ১ প্রোটোটাইপ · শুধু নমুনা তথ্য' : 'Open source (MIT) · Round 1 prototype · sample data only'}</span>
       </footer>
     </div>
   );

@@ -7,7 +7,13 @@ import { RESERVE, dayDate, project, realistic } from '../data';
 
 const ROWS = 42;
 const PTS = 150;
-const BG = '#040806';
+type Pal = { bg: string; a: string; b: string; red: string; dark: boolean };
+function readPal(): Pal {
+  const cs = getComputedStyle(document.documentElement);
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return { bg: cs.getPropertyValue('--bg').trim() || '#020705', a: cs.getPropertyValue('--neon-rgb').trim() || '57,255,143',
+    b: cs.getPropertyValue('--lime-rgb').trim() || '200,255,61', red: cs.getPropertyValue('--danger-rgb').trim() || '255,77,109', dark };
+}
 
 export function CashTerrain() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -37,6 +43,9 @@ export function CashTerrain() {
       x: Math.random(), y: Math.random() * 0.55, r: Math.random() * 1.2 + 0.3, p: Math.random() * Math.PI * 2,
     }));
 
+    let P = readPal();
+    const mo = new MutationObserver(() => { P = readPal(); if (reduce) draw(2); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, raf = 0, visible = true;
     const start = performance.now();
@@ -49,12 +58,12 @@ export function CashTerrain() {
     };
 
     const draw = (t: number) => {
-      ctx.fillStyle = BG;
+      ctx.fillStyle = P.bg;
       ctx.fillRect(0, 0, W, H);
 
       for (const s of stars) {
         const a = 0.25 + 0.35 * Math.sin(t * 0.8 + s.p);
-        ctx.fillStyle = `rgba(190,255,220,${a.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${P.a},${(a * (P.dark ? 1 : .5)).toFixed(3)})`;
         ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
       }
 
@@ -86,15 +95,15 @@ export function CashTerrain() {
         ctx.lineTo(pts[PTS - 1].x, H + 2);
         ctx.lineTo(pts[0].x, H + 2);
         ctx.closePath();
-        ctx.fillStyle = BG;
+        ctx.fillStyle = P.bg;
         ctx.fill();
 
         const g = ctx.createLinearGradient(0, 0, W, 0);
-        const a = 0.12 + 0.7 * d;
-        g.addColorStop(0, 'rgba(46,229,157,0)');
-        g.addColorStop(0.18, `rgba(46,229,157,${a.toFixed(3)})`);
-        g.addColorStop(0.82, `rgba(150,240,110,${a.toFixed(3)})`);
-        g.addColorStop(1, 'rgba(150,240,110,0)');
+        const a = (0.12 + 0.7 * d) * (P.dark ? 1 : 0.75);
+        g.addColorStop(0, `rgba(${P.a},0)`);
+        g.addColorStop(0.18, `rgba(${P.a},${a.toFixed(3)})`);
+        g.addColorStop(0.82, `rgba(${P.b},${a.toFixed(3)})`);
+        g.addColorStop(1, `rgba(${P.b},0)`);
         ctx.strokeStyle = g;
         ctx.lineWidth = 0.7 + d * 1.1;
         ctx.beginPath();
@@ -110,14 +119,14 @@ export function CashTerrain() {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.shadowBlur = 18;
-      ctx.shadowColor = 'rgba(46,229,157,.9)';
-      ctx.strokeStyle = 'rgba(120,255,190,.95)';
+      ctx.shadowColor = `rgba(${P.a},${P.dark ? .9 : .45})`;
+      ctx.strokeStyle = `rgba(${P.a},.95)`;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       front.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.stroke();
-      ctx.shadowColor = 'rgba(255,80,80,.95)';
-      ctx.strokeStyle = '#ff5d5d';
+      ctx.shadowColor = `rgba(${P.red},.9)`;
+      ctx.strokeStyle = `rgb(${P.red})`;
       ctx.lineWidth = 2.8;
       let on = false;
       ctx.beginPath();
@@ -131,7 +140,7 @@ export function CashTerrain() {
       // reserve line
       ctx.save();
       ctx.setLineDash([5, 7]);
-      ctx.strokeStyle = 'rgba(255,93,93,.45)';
+      ctx.strokeStyle = `rgba(${P.red},.5)`;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(front[0].x, reserveY); ctx.lineTo(front[PTS - 1].x, reserveY); ctx.stroke();
       ctx.restore();
@@ -141,18 +150,18 @@ export function CashTerrain() {
       if (bIdx > 0) {
         const p = front[bIdx];
         const pulse = (t * 0.9) % 1;
-        ctx.fillStyle = `rgba(255,93,93,${(0.45 * (1 - pulse)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${P.red},${(0.45 * (1 - pulse)).toFixed(3)})`;
         ctx.beginPath(); ctx.arc(p.x, p.y, 6 + pulse * 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ff5d5d';
+        ctx.fillStyle = `rgb(${P.red})`;
         ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
         ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
         const tw = ctx.measureText(breachLabel).width;
         const lx = Math.min(p.x + 12, W - tw - 24);
         const ly = p.y + 30;
-        ctx.fillStyle = 'rgba(20,6,6,.82)';
-        ctx.strokeStyle = 'rgba(255,93,93,.55)';
+        ctx.fillStyle = P.dark ? 'rgba(20,6,10,.85)' : 'rgba(255,255,255,.92)';
+        ctx.strokeStyle = `rgba(${P.red},.6)`;
         ctx.beginPath(); ctx.roundRect(lx, ly - 15, tw + 16, 24, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffb4b4';
+        ctx.fillStyle = P.dark ? '#ffc2cd' : `rgb(${P.red})`;
         ctx.fillText(breachLabel, lx + 8, ly + 1);
       }
 
@@ -161,8 +170,8 @@ export function CashTerrain() {
         const k = Math.floor(((t * 0.12) % 1) * (PTS - 1));
         const s = front[k];
         const rg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 26);
-        rg.addColorStop(0, 'rgba(220,255,235,.95)');
-        rg.addColorStop(1, 'rgba(46,229,157,0)');
+        rg.addColorStop(0, P.dark ? 'rgba(230,255,240,.95)' : `rgba(${P.a},.8)`);
+        rg.addColorStop(1, `rgba(${P.a},0)`);
         ctx.fillStyle = rg;
         ctx.beginPath(); ctx.arc(s.x, s.y, 26, 0, Math.PI * 2); ctx.fill();
       }
@@ -187,7 +196,7 @@ export function CashTerrain() {
     document.addEventListener('visibilitychange', restart);
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect(); io.disconnect();
+      ro.disconnect(); io.disconnect(); mo.disconnect();
       document.removeEventListener('visibilitychange', restart);
     };
   }, []);

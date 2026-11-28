@@ -14,19 +14,23 @@ Most small businesses in Bangladesh keep records in notebooks, SMS alerts and me
 
 ## What the prototype shows
 
+Forecash is designed as one object: the carbon-copy **cash memo book** every Bangladeshi shop already writes in. Each record is a memo, the next 30 days show through as the carbon impression underneath, and the day cash runs short is **stamped**. The landing page and every app screen share this design, in a **light mode** (the memo's top copy) and a **dark mode** (the carbon sheet).
+
+Built for owners who may not read comfortably: every key fact comes as **a picture, a colour, a big number and a voice**.
+
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | The product story, a sample 30-day cash outlook and the SDG impact |
-| **Today** | Cash in hand, lowest point ahead, an early warning and a morning briefing |
-| **Add records** | A Banglish voice note turned into draft entries, a bill photo, and bank or mobile-money SMS (all scripted) |
-| **Cash radar** | 30-day outlook against the owner's safety reserve, with plan A and plan B compared |
-| **Customers** | Who owes money and when they usually really pay, plus a polite reminder draft in Bangla or English |
-| **Loans** | Bank, NBFI and supplier-finance offers compared by true yearly cost and total taka paid |
-| **Insights** | Product margins, market watch and A/B/C strategy ideas |
-| **Passport** | A shareable summary of the business's cash discipline for lenders |
-| **Alerts** | The warnings the owner would receive |
+| **Landing** | The memo pad: headline, today's cash slip, and a scrubbable 30-day carbon strip with the shortfall stamped |
+| **Today** | One huge cash figure, a SHORT stamp, read-aloud briefing, the 30-day strip, this month's ledger |
+| **Add records** | Picture tiles (sale, rent, transport, electricity, wages, tea) for non-readers; a Banglish voice note turned into memos that tear off along the perforation; bill photo and bKash/Nagad SMS (all scripted) |
+| **Cash radar** | A "what if a customer pays late?" slider that moves the forecast live; rescue plans A and B |
+| **Customers** | A dues book with stamps by payment habit, and a polite reminder in Bangla or English |
+| **Loans** | Offers compared by true yearly cost; the "9% flat" trap stamped |
+| **Insights** | Margins, market watch and three ways forward |
+| **Passport** | A certified carbon copy of the owner's cash discipline, checkable by QR |
+| **Alerts** | Stamped notices and how alerts behave |
 
-The interface switches between English and Bangla, and works on phones and desktops.
+Every screen has a **Listen** button that reads its key fact aloud using the phone's own voice (no data leaves the device), a Bangla/English switch, and a light/dark switch that remembers the choice.
 
 ## Run it locally
 
@@ -42,8 +46,9 @@ npm run preview   # serve the production build
 ## Tech stack (Round 1)
 
 - React 19, TypeScript, Vite
-- Hand-written CSS and inline SVG (chart, icons) — no UI or chart library
-- Google Fonts: Plus Jakarta Sans, Hind Siliguri
+- Hand-written CSS and inline SVG (charts, icons, stamps); no UI or chart library
+- Google Fonts: Anek Bangla (Bangla and Latin), Martian Mono (serial numbers and figures)
+- Browser Speech Synthesis for read-aloud (built into the browser; no AI service is called)
 - Hosted as a static site on Vercel
 
 ## Planned for the build phase (11–20 Dec 2026)
@@ -62,6 +67,7 @@ Nothing below exists in this repository yet; it is the plan the team will build 
 | --- | --- |
 | Claude Code (Anthropic) | Helped write the prototype's interface code and this README, under the team's direction and review |
 | Google Fonts | Web fonts |
+| Browser speech synthesis | Read-aloud on each screen (the phone's built-in voice; not an AI service) |
 | Vercel | Static hosting |
 
 The prototype itself contains no AI model and makes no calls to any AI service. All numbers, names and messages in it are sample data.

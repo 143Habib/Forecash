@@ -1,54 +1,65 @@
 import { Icon } from '../components/Icon';
-import { CashChart } from '../components/CashChart';
-import { START_CASH, customers, project, realistic } from '../data';
+import { CountUp, DayStrip, Listen, Stamp } from '../components/Memo';
+import { RESERVE, START_CASH, customers, project, realistic } from '../data';
 import { taka, useLang } from '../i18n';
 
+const values = project(realistic);
+const lowest = Math.min(...values);
+
 export function Today() {
-  const { t, lang } = useLang();
+  const { lang } = useLang();
+  const bn = lang === 'bn';
   const owed = customers.reduce((s, c) => s + c.due, 0);
+  const say = {
+    en: `Good morning, Rahim. You have ${START_CASH.toLocaleString('en-IN')} taka today. On Friday the fourth of December, the fabric bill takes your cash below your safety reserve. A rescue plan is ready.`,
+    bn: 'শুভ সকাল, রহিম। আজ আপনার হাতে দেড় লাখ টাকা আছে। চার ডিসেম্বর শুক্রবার কাপড়ের বিলের কারণে ক্যাশ রিজার্ভের নিচে নেমে যাবে। সমাধানের পরিকল্পনা তৈরি আছে।',
+  };
+
   return (
     <div className="page">
-      <header className="ph">
-        <div><span className="muted">Saturday, 28 November</span><h1>{t('Good morning, Rahim')}</h1></div>
-        <a className="btn primary" href="#/app/add"><Icon name="mic" size={18} /> {t('Record a voice note')}</a>
-      </header>
-
-      <div className="banner alert">
-        <Icon name="alert" />
+      <section className="fig" aria-label={bn ? 'আজকের ক্যাশ' : 'Cash today'}>
         <div>
-          <b>Cash falls below your Tk 50,000 reserve on Fri 4 Dec.</b>
-          <span>The Karim Textile bill (Tk 4,20,000) is due before Dhaka Fashion usually pays.</span>
+          <span className="fig-label"><Icon name="coins" size={20} /> {bn ? 'শুভ সকাল, রহিম। আজ হাতে আছে' : 'Good morning, Rahim. Cash in hand'}</span>
+          <CountUp className="fig-num" value={START_CASH} />
         </div>
-        <a className="btn danger sm" href="#/app/radar">{t('Fix this gap')}</a>
-      </div>
-
-      <div className="kpis">
-        <div className="kpi"><span>{t('Cash in hand')}</span><b>{taka(START_CASH, lang)}</b><small>From confirmed records</small></div>
-        <div className="kpi"><span>{t('Money in this month')}</span><b className="good">{taka(412_000, lang)}</b><small>+8% vs October</small></div>
-        <div className="kpi"><span>{t('Money out this month')}</span><b>{taka(386_450, lang)}</b><small>Fabric is 61% of spending</small></div>
-        <div className="kpi"><span>{t('Customers owe you')}</span><b>{taka(owed, lang)}</b><small>1 customer overdue</small></div>
-      </div>
-
-      <section className="card">
-        <div className="card-h"><h2>{t('Next 30 days')}</h2><span className="pill alert">Alert</span></div>
-        <CashChart series={[{ name: 'Realistic', values: project(realistic), color: '#2ee59d' }]} />
-        <p className="muted small">Projection using each customer's real payment habit. Lowest point {taka(-310_000, lang)} on 8 Dec.</p>
+        <div className="fig-side">
+          <Listen text={say} />
+          <Stamp kind="short" big land label={bn ? 'ঘাটতি · ৪ ডিসে' : 'Short · Fri 4 Dec'} tilt={-5} delay={500} />
+        </div>
       </section>
 
-      <div className="two">
-        <section className="card">
-          <div className="card-h"><h2>Morning briefing</h2><span className="pill">AI</span></div>
-          <p className="brief">“Good morning, Rahim. You have <b>Tk 1,50,000</b> today. Next Friday the fabric bill takes you below your
-            reserve. Nupur Boutique owes <b>Tk 35,000</b> and is 12 days late. A reminder is ready to send.”</p>
-          <div className="row gap"><button className="btn ghost sm"><Icon name="send" size={16} /> Send reminder</button><a className="btn ghost sm" href="#/app/radar">See rescue plans</a></div>
+      <div className="notice short" role="status">
+        <Icon name="alert" size={26} />
+        <div>
+          <b>{bn ? '৪ ডিসেম্বর ক্যাশ ৳৫০,০০০ রিজার্ভের নিচে নামবে' : `Cash falls below your ${taka(RESERVE)} reserve on Fri 4 Dec`}</b>
+          <span>{bn ? 'করিম টেক্সটাইলের বিল (৳৪,২০,০০০) ঢাকা ফ্যাশনের টাকা আসার আগেই দিতে হবে।' : 'The Karim Textile bill (Tk 4,20,000) is due before Dhaka Fashion usually pays.'}</span>
+        </div>
+        <a className="btn danger" href="#/app/radar"><Icon name="spark" size={18} /> {bn ? 'ঘাটতি মেটান' : 'Fix this gap'}</a>
+      </div>
+
+      <section className="block">
+        <div className="block-h">
+          <h2><Icon name="radar" /> {bn ? 'আগামী ৩০ দিন' : 'Next 30 days'}</h2>
+          <span className="muted small">{bn ? 'যেকোনো দিনে আঙুল রাখুন' : 'Touch or drag across any day'} · {bn ? 'সর্বনিম্ন' : 'lowest'} <b className="neg num">{taka(lowest, lang)}</b></span>
+        </div>
+        <DayStrip values={values} />
+      </section>
+
+      <div className="split">
+        <section className="block">
+          <div className="block-h"><h2><Icon name="chart" /> {bn ? 'এই মাস' : 'This month'}</h2></div>
+          <ul className="ledger">
+            <li><span className="ic"><Icon name="arrow" /></span><span className="lbl"><b>{bn ? 'আয়' : 'Money in'}</b><small>{bn ? 'অক্টোবরের চেয়ে ৮% বেশি' : '+8% on October'}</small></span><span className="amt pos">{taka(412_000, lang)}</span><span /></li>
+            <li><span className="ic"><Icon name="send" /></span><span className="lbl"><b>{bn ? 'খরচ' : 'Money out'}</b><small>{bn ? 'খরচের ৬১% কাপড়' : 'Fabric is 61% of spending'}</small></span><span className="amt">{taka(386_450, lang)}</span><span /></li>
+            <li><span className="ic"><Icon name="users" /></span><span className="lbl"><b>{bn ? 'গ্রাহকের বাকি' : 'Customers owe you'}</b><small>{bn ? '১ জন দেরি করছেন' : '1 customer is overdue'}</small></span><span className="amt">{taka(owed, lang)}</span><Stamp kind="due" tilt={-3} /></li>
+          </ul>
         </section>
-        <section className="card">
-          <div className="card-h"><h2>Recent records</h2><a className="link" href="#/app/add">Add</a></div>
-          <ul className="list">
-            <li><span className="tag in">In</span> Rahim · bKash <b>{taka(12_000, lang)}</b></li>
-            <li><span className="tag out">Out</span> Electricity bill <b>{taka(1_850, lang)}</b></li>
-            <li><span className="tag out">Out</span> Shop rent <b>{taka(5_000, lang)}</b></li>
-            <li><span className="tag out">Out</span> Tea & snacks <b>{taka(250, lang)}</b></li>
+        <section className="block">
+          <div className="block-h"><h2><Icon name="tear" /> {bn ? 'সাম্প্রতিক মেমো' : 'Latest memos'}</h2><a className="link" href="#/app/add">{bn ? 'যোগ করুন' : 'Add'}</a></div>
+          <ul className="ledger">
+            <li><span className="ic"><Icon name="sms" /></span><span className="lbl"><b>{bn ? 'রহিম · বিকাশ' : 'Rahim · bKash'}</b><small>Wed 25 Nov</small></span><span className="amt pos">+{taka(12_000, lang)}</span><Stamp kind="paid" tilt={3} /></li>
+            <li><span className="ic"><Icon name="bolt" /></span><span className="lbl"><b>{bn ? 'বিদ্যুৎ বিল' : 'Electricity bill'}</b><small>Fri 27 Nov</small></span><span className="amt">−{taka(1_850, lang)}</span><Stamp kind="due" tilt={-2} /></li>
+            <li><span className="ic"><Icon name="shop" /></span><span className="lbl"><b>{bn ? 'দোকান ভাড়া' : 'Shop rent'}</b><small>Sat 21 Nov</small></span><span className="amt">−{taka(5_000, lang)}</span><Stamp kind="paid" tilt={-4} /></li>
           </ul>
         </section>
       </div>
