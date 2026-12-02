@@ -3,6 +3,8 @@ import { Icon, Logo } from '../components/Icon';
 import { Ico } from '../components/FxBits';
 import { openPalette } from '../components/CommandPalette';
 import '../features.css';
+import '../extend.css';
+import '../calm.css';
 import { LangSwitch, ThemeSwitch } from '../components/Memo';
 import { useLang } from '../i18n';
 import { Today } from './Today';
@@ -22,27 +24,24 @@ import { Setup } from './Setup';
 
 export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'bills' | 'payroll' | 'loans' | 'insights' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
 
-type Group = 'daily' | 'money' | 'grow' | 'manage';
-const GROUPS: { id: Group; en: string; bn: string }[] = [
-  { id: 'daily', en: 'Daily', bn: 'প্রতিদিন' }, { id: 'money', en: 'Money', bn: 'টাকা' },
-  { id: 'grow', en: 'Grow', bn: 'বৃদ্ধি' }, { id: 'manage', en: 'Manage', bn: 'ব্যবস্থাপনা' },
-];
+// The five things people came for; everything else waits under More.
+const FIRST: Tab[] = ['today', 'add', 'radar', 'customers', 'assistant'];
 
-const NAV: { tab: Tab; group: Group; label: string; labelBn?: string; icon: string; sub: string; subBn: string }[] = [
-  { tab: 'today', group: 'daily', label: 'Today', icon: 'today', sub: 'Your cash this morning', subBn: 'আজ সকালের ক্যাশ' },
-  { tab: 'add', group: 'daily', label: 'Add records', icon: 'add', sub: 'Speak, snap or forward an SMS', subBn: 'বলুন, ছবি তুলুন বা SMS দিন' },
-  { tab: 'assistant', group: 'daily', label: 'Ask your books', labelBn: 'হিসাবকে জিজ্ঞেস করুন', icon: 'chat', sub: 'Ask in Bangla, Banglish or English', subBn: 'বাংলা, বাংলিশ বা ইংরেজিতে জিজ্ঞেস করুন' },
-  { tab: 'radar', group: 'money', label: 'Cash radar', icon: 'radar', sub: 'The next 30 days, and how to fix a gap', subBn: 'আগামী ৩০ দিন ও ঘাটতির সমাধান' },
-  { tab: 'customers', group: 'money', label: 'Customers', icon: 'users', sub: 'Who owes you, and when they really pay', subBn: 'কার কাছে কত বাকি' },
-  { tab: 'bills', group: 'money', label: 'Bills to pay', labelBn: 'দেওয়ার বিল', icon: 'receipt', sub: 'Supplier bills and approvals', subBn: 'সরবরাহকারীর বিল ও অনুমোদন' },
-  { tab: 'payroll', group: 'money', label: 'Salaries', labelBn: 'বেতন', icon: 'wage', sub: 'Staff pay, bonuses and payslips', subBn: 'কর্মীদের বেতন, বোনাস ও পে-স্লিপ' },
-  { tab: 'loans', group: 'money', label: 'Loans', icon: 'bank', sub: 'Every offer at its true yearly cost', subBn: 'প্রতিটি ঋণের আসল খরচ' },
-  { tab: 'insights', group: 'grow', label: 'Insights', icon: 'chart', sub: 'Margins and prices from your own numbers', subBn: 'নিজের হিসাব থেকে লাভ-ক্ষতি' },
-  { tab: 'passport', group: 'grow', label: 'Passport', icon: 'shield', sub: 'Turn honest books into fairer credit', subBn: 'সৎ হিসাব থেকে ন্যায্য ঋণ' },
-  { tab: 'alerts', group: 'manage', label: 'Alerts', icon: 'bell', sub: 'What Forecash tells you, and when', subBn: 'কখন কী সতর্কতা' },
-  { tab: 'activity', group: 'manage', label: 'Activity history', labelBn: 'কাজের ইতিহাস', icon: 'history', sub: 'A signed record of every change', subBn: 'প্রতিটি পরিবর্তনের স্বাক্ষরিত হিসাব' },
-  { tab: 'settings', group: 'manage', label: 'Settings', labelBn: 'সেটিংস', icon: 'sliders', sub: 'Team, privacy, data and connections', subBn: 'টিম, গোপনীয়তা, ডেটা ও সংযোগ' },
-  { tab: 'setup', group: 'manage', label: 'Business setup', labelBn: 'ব্যবসা সেটআপ', icon: 'flag', sub: 'Five quick steps about your business', subBn: 'আপনার ব্যবসা নিয়ে পাঁচটি ধাপ' },
+const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: string; subBn: string }[] = [
+  { tab: 'today', label: 'Today', icon: 'today', sub: 'Your cash this morning', subBn: 'আজ সকালের ক্যাশ' },
+  { tab: 'add', label: 'Add records', icon: 'add', sub: 'Speak, snap or forward an SMS', subBn: 'বলুন, ছবি তুলুন বা SMS দিন' },
+  { tab: 'assistant', label: 'Ask your books', labelBn: 'হিসাবকে জিজ্ঞেস করুন', icon: 'chat', sub: 'Ask in Bangla, Banglish or English', subBn: 'বাংলা, বাংলিশ বা ইংরেজিতে জিজ্ঞেস করুন' },
+  { tab: 'radar', label: 'Look ahead', icon: 'radar', sub: 'The next 30 days, and how to fix a gap', subBn: 'আগামী ৩০ দিন ও ঘাটতির সমাধান' },
+  { tab: 'customers', label: 'Customers', icon: 'users', sub: 'Who owes you, and when they really pay', subBn: 'কার কাছে কত বাকি' },
+  { tab: 'bills', label: 'Bills to pay', labelBn: 'দেওয়ার বিল', icon: 'receipt', sub: 'Supplier bills and approvals', subBn: 'সরবরাহকারীর বিল ও অনুমোদন' },
+  { tab: 'payroll', label: 'Salaries', labelBn: 'বেতন', icon: 'wage', sub: 'Staff pay, bonuses and payslips', subBn: 'কর্মীদের বেতন, বোনাস ও পে-স্লিপ' },
+  { tab: 'loans', label: 'Loans', icon: 'bank', sub: 'Every offer at its true yearly cost', subBn: 'প্রতিটি ঋণের আসল খরচ' },
+  { tab: 'insights', label: 'Insights', icon: 'chart', sub: 'Margins and prices from your own numbers', subBn: 'নিজের হিসাব থেকে লাভ-ক্ষতি' },
+  { tab: 'passport', label: 'Passport', icon: 'shield', sub: 'Turn honest books into fairer credit', subBn: 'সৎ হিসাব থেকে ন্যায্য ঋণ' },
+  { tab: 'alerts', label: 'Alerts', icon: 'bell', sub: 'What Forecash tells you, and when', subBn: 'কখন কী সতর্কতা' },
+  { tab: 'activity', label: 'Activity history', labelBn: 'কাজের ইতিহাস', icon: 'history', sub: 'A signed record of every change', subBn: 'প্রতিটি পরিবর্তনের স্বাক্ষরিত হিসাব' },
+  { tab: 'settings', label: 'Settings', labelBn: 'সেটিংস', icon: 'sliders', sub: 'Team, privacy, data and connections', subBn: 'টিম, গোপনীয়তা, ডেটা ও সংযোগ' },
+  { tab: 'setup', label: 'Business setup', labelBn: 'ব্যবসা সেটআপ', icon: 'flag', sub: 'Five quick steps about your business', subBn: 'আপনার ব্যবসা নিয়ে পাঁচটি ধাপ' },
 ];
 
 const SCREENS: Record<Tab, () => React.JSX.Element> = {
@@ -74,6 +73,12 @@ export function Shell({ tab }: { tab: Tab }) {
     window.addEventListener('pointerdown', onDown);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
   }, [more]);
+  const item = (n: (typeof NAV)[number]) => (
+    <a key={n.tab} className="tab" href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
+      <Ico name={n.icon} /> <span>{t(n.label)}</span>
+      {n.tab === 'alerts' && <i className="count" aria-label={lang === 'bn' ? '৩টি নতুন' : '3 new'}>{lang === 'bn' ? '৩' : '3'}</i>}
+    </a>
+  );
   const PRIMARY: Tab[] = ['today', 'add', 'radar', 'customers'];
   const inMore = !PRIMARY.includes(tab);
   return (
@@ -82,17 +87,11 @@ export function Shell({ tab }: { tab: Tab }) {
         <a className="brand" href="#/"><Logo size={30} /> Forecash</a>
         <button className="search-btn" onClick={() => openPalette()}><Ico name="search" size={18} /> <span>{lang === 'bn' ? 'খুঁজুন' : 'Search'}</span> <kbd>Ctrl K</kbd></button>
         <nav aria-label="Screens" className="tabs-nav">
-          {GROUPS.map((g) => (
-            <div key={g.id} className="tab-group" role="group" aria-label={lang === 'bn' ? g.bn : g.en}>
-              <span className="tab-group-h" aria-hidden="true">{lang === 'bn' ? g.bn : g.en}</span>
-              {NAV.filter((n) => n.group === g.id).map((n) => (
-                <a key={n.tab} className="tab" href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
-                  <Ico name={n.icon} /> <span>{t(n.label)}</span>
-                  {n.tab === 'alerts' && <i className="count" aria-label={lang === 'bn' ? '৩টি নতুন' : '3 new'}>{lang === 'bn' ? '৩' : '3'}</i>}
-                </a>
-              ))}
-            </div>
-          ))}
+          {NAV.filter((n) => FIRST.includes(n.tab)).map(item)}
+          <details className="tab-more" open={!FIRST.includes(tab) || undefined}>
+            <summary className="tab"><Ico name="grid" /> <span>{lang === 'bn' ? 'আরও' : 'More'}</span><span className="chev"><Ico name="chevron" size={16} /></span></summary>
+            {NAV.filter((n) => !FIRST.includes(n.tab)).map(item)}
+          </details>
         </nav>
         <div className="tabs-foot">
           <div className="owner"><span className="av" aria-hidden="true">R</span><div><b>{lang === 'bn' ? 'রহিম গার্মেন্টস' : 'Rahim Garments'}</b><small>{lang === 'bn' ? 'মালিক · কুমিল্লা' : 'Owner · Cumilla'}</small></div></div>

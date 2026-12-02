@@ -16,7 +16,7 @@ type RuleId = 'bills' | 'overdue' | 'cashlow' | 'approval' | 'device' | 'dup' | 
 const WHAT: { id: RuleId; icon: string; en: string; bn: string; sub: string; subBn: string }[] = [
   { id: 'bills', icon: 'receipt', en: 'Bills due soon', bn: 'বিলের শেষ তারিখ আসছে', sub: 'Remind me this many days before', subBn: 'এত দিন আগে মনে করান' },
   { id: 'overdue', icon: 'users', en: 'A customer is overdue', bn: 'গ্রাহক দেরি করছেন', sub: 'Only when later than their own habit', subBn: 'শুধু নিজের অভ্যাসের চেয়ে দেরি হলে' },
-  { id: 'cashlow', icon: 'alert', en: 'Cash runs low within 14 days', bn: '১৪ দিনের মধ্যে ক্যাশ কমবে', sub: 'Below your Tk 50,000 reserve', subBn: '৳৫০,০০০ রিজার্ভের নিচে' },
+  { id: 'cashlow', icon: 'alert', en: 'Cash runs low within 14 days', bn: '১৪ দিনের মধ্যে ক্যাশ কমবে', sub: 'Below your Tk 50,000 safe limit', subBn: '৳৫০,০০০ নিরাপদ সীমার নিচে' },
   { id: 'approval', icon: 'check', en: 'A payment waits for approval', bn: 'পেমেন্ট অনুমোদনের অপেক্ষায়', sub: 'Bills and salaries you must approve', subBn: 'যে বিল ও বেতনে আপনার অনুমোদন লাগে' },
   { id: 'device', icon: 'phone', en: 'Sign-in from a new device', bn: 'নতুন ডিভাইস থেকে লগইন', sub: 'Recommended: keep this on', subBn: 'পরামর্শ: চালু রাখুন' },
   { id: 'dup', icon: 'copy', en: 'Possible duplicate bill', bn: 'একই বিল দুবার হতে পারে', sub: 'Same amount and supplier within 3 days', subBn: '৩ দিনের মধ্যে একই টাকা ও সরবরাহকারী' },
@@ -64,7 +64,7 @@ export function Alerts() {
           <h2 className="fig-title"><Icon name="bell" size={22} /> {bn ? 'নতুন সতর্কতা' : 'New alerts'} {n > 0 ? <span className="count-chip">{bn ? `${digits(n, lang)}টি নতুন` : `${n} new`}</span> : <Stamp kind="ok" land label={bn ? 'সব পড়া' : 'All read'} />}</h2>
         </div>
         <div className="fig-side">
-          <Listen text={{ en: 'Three new alerts. Cash falls below your reserve on Friday the fourth of December. The electricity bill is due tomorrow. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ রিজার্ভের নিচে নামবে। বিদ্যুৎ বিল কাল দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }} />
+          <Listen text={{ en: 'Three new alerts. Cash falls below your safe limit on Friday the fourth of December. The Sadar Transport bill is due in two days. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে। সদর ট্রান্সপোর্টের বিল দুই দিনের মধ্যে দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }} />
         </div>
       </section>
 

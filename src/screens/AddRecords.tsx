@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Icon } from '../components/Icon';
 import { Listen, Stamp } from '../components/Memo';
+import { NotePad } from '../components/Simple';
 import { sampleOnly, toast } from '../components/Toast';
 import { Ico, Switch, latin } from '../components/FxBits';
 import { customers, dayDate, drafts as sampleDrafts, fakeSms, khataLines, smsFeed, statementRows, transcript, walletSample } from '../data';
@@ -12,14 +13,14 @@ type Mode = 'voice' | 'photo' | 'sms' | 'khata' | 'statement' | 'wallet';
 
 type Stage = 'idle' | 'recording' | 'transcript' | 'drafts' | 'tearing' | 'saved';
 
-// Picture tiles for owners who do not read: tap a picture, say the amount. Sample amounts only.
+// Picture tiles for owners who do not read: tap a picture, then tap taka notes to make the amount.
 const QUICK = [
-  { id: 'sale', icon: 'coins', en: 'Sale', bn: 'বিক্রি', amount: 6_500, dir: 'in' },
-  { id: 'rent', icon: 'shop', en: 'Rent', bn: 'ভাড়া', amount: 5_000, dir: 'out' },
-  { id: 'transport', icon: 'truck', en: 'Transport', bn: 'যাতায়াত', amount: 300, dir: 'out' },
-  { id: 'power', icon: 'bolt', en: 'Electricity', bn: 'বিদ্যুৎ', amount: 1_850, dir: 'out' },
-  { id: 'wages', icon: 'wage', en: 'Wages', bn: 'মজুরি', amount: 12_000, dir: 'out' },
-  { id: 'tea', icon: 'cup', en: 'Tea & snacks', bn: 'চা-নাস্তা', amount: 250, dir: 'out' },
+  { id: 'sale', icon: 'coins', en: 'Sale', bn: 'বিক্রি', dir: 'in' },
+  { id: 'rent', icon: 'shop', en: 'Rent', bn: 'ভাড়া', dir: 'out' },
+  { id: 'transport', icon: 'truck', en: 'Transport', bn: 'যাতায়াত', dir: 'out' },
+  { id: 'power', icon: 'bolt', en: 'Electricity', bn: 'বিদ্যুৎ', dir: 'out' },
+  { id: 'wages', icon: 'wage', en: 'Wages', bn: 'মজুরি', dir: 'out' },
+  { id: 'tea', icon: 'cup', en: 'Tea & snacks', bn: 'চা-নাস্তা', dir: 'out' },
 ] as const;
 
 const KIND_ICON: Record<string, string> = { Paid: 'send', Received: 'coins', 'Bill to pay': 'clock' };
@@ -43,7 +44,7 @@ export function AddRecords() {
   const [seconds, setSeconds] = useState(0);
   const [items, setItems] = useState(sampleDrafts.map((d) => ({ ...d, on: true })));
   const [quick, setQuick] = useState<(typeof QUICK)[number] | null>(null);
-  const [quickStage, setQuickStage] = useState<'listening' | 'done'>('listening');
+  const [ways, setWays] = useState(false);
 
   useEffect(() => {
     if (stage !== 'recording') return;
@@ -56,13 +57,6 @@ export function AddRecords() {
     const id = setTimeout(() => setStage('saved'), 850);
     return () => clearTimeout(id);
   }, [stage]);
-  useEffect(() => {
-    if (!quick) return;
-    setQuickStage('listening');
-    const id = setTimeout(() => setQuickStage('done'), 1600);
-    return () => clearTimeout(id);
-  }, [quick]);
-
   const chosen = items.filter((i) => i.on);
   const spend = chosen.reduce((s, i) => s + (i.kind === 'Received' ? 0 : i.amount), 0);
 
@@ -70,8 +64,8 @@ export function AddRecords() {
     <div className="page">
       <section className="block">
         <div className="block-h">
-          <h2><Icon name="spark" /> {bn ? 'ছবিতে চাপুন, টাকার পরিমাণ বলুন' : 'Tap a picture, say the amount'}</h2>
-          <Listen text={{ en: 'Tap a picture, then say how much. For example, tap the shop for rent, and say five thousand.', bn: 'একটি ছবিতে চাপুন, তারপর টাকার পরিমাণ বলুন। যেমন, ভাড়ার জন্য দোকানের ছবিতে চাপুন আর বলুন পাঁচ হাজার।' }} />
+          <h2><Icon name="spark" /> {bn ? 'ছবিতে চাপুন, তারপর নোট' : 'Tap a picture, then the notes'}</h2>
+          <Listen text={{ en: 'Tap a picture. Then tap the taka notes until the amount is right, and press keep.', bn: 'একটি ছবিতে চাপুন। তারপর যত টাকা, ততগুলো নোটে চাপুন। শেষে রাখুন বোতামে চাপুন।' }} />
         </div>
         <div className="quick">
           {QUICK.map((q) => (
@@ -80,28 +74,17 @@ export function AddRecords() {
             </button>
           ))}
         </div>
-        <div className="slip-slot">{quick && (
-          <div key={quick.id}>
-            <div className="memo-slip" aria-live="polite">
-              <div className="row" style={{ justifyContent: 'space-between' }}><span className="muted small">{bn ? 'আজ' : 'Today'} · {fmtDate(dayDate(0), lang, { day: 'numeric', month: 'short' })}</span></div>
-              <div className="row" style={{ marginTop: 10 }}><Icon name={quick.icon} size={26} /><b style={{ fontSize: 20 }}>{bn ? quick.bn : quick.en}</b></div>
-              {quickStage === 'listening'
-                ? <div className="row" style={{ marginTop: 10 }}><span className="voicewave" style={{ height: 34 }}>{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span><span className="muted">{bn ? 'শুনছি…' : 'Listening…'}</span></div>
-                : <div className="row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-                    <span className={`slip-amt${quick.dir === 'in' ? ' pos' : ''}`}>{quick.dir === 'in' ? '+' : '−'}{taka(quick.amount, lang)}</span>
-                    <Stamp kind="saved" land />
-                  </div>}
-            </div>
-          </div>
-        )}</div>
+        {quick && <NotePad key={quick.id} icon={quick.icon} name={bn ? quick.bn : quick.en} dir={quick.dir} onClose={() => setQuick(null)} />}
       </section>
 
       <div className="xt-capbar">
+        {ways || mode !== 'voice' ? (
         <div className="seg xt-scroll" role="group" aria-label={bn ? 'হিসাব যোগের উপায়' : 'Ways to add records'}>
           {MODES.map((m) => (
             <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}><Ico name={m.icon} size={18} /> {bn ? m.bn : m.en}</button>
           ))}
         </div>
+        ) : <button className="btn ghost" onClick={() => setWays(true)}><Ico name="camera" size={18} /> {bn ? 'ছবি, SMS বা খাতা থেকে যোগ করুন' : 'Add from a photo, SMS or notebook'}</button>}
         <span className="xt-pill" role="status"><Ico name="phone" size={16} /> {bn ? 'এই ফোনে রাখা · অনলাইনে এলে সিঙ্ক হবে' : 'Saved on this phone · will sync when online'}</span>
       </div>
 

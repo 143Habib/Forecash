@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, createContext, useState, type ReactNode } from 'react';
 import { CountUp, Listen, Stamp } from '../components/Memo';
 import { Ico, Sample, SettingRow, Switch, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { RESERVE, business } from '../data';
@@ -29,7 +29,10 @@ const SECTIONS: { id: string; icon: string; label: Bi }[] = [
 
 const CODES = ['7Q2K-91XD', 'M4TR-06HP', 'Z8VC-3L2N', 'B5QW-77FE', 'H1JD-K94S', 'R6PX-2YMA', 'U3NG-58CT', 'W9EL-0DZB'];
 
+const Open = createContext('profile');
+
 function Section({ id, icon, title, children }: { id: string; icon: string; title: string; children: ReactNode }) {
+  if (useContext(Open) !== id) return null;
   return (
     <section className="block" id={`fx-s-${id}`} aria-labelledby={`fx-s-${id}-h`} style={{ scrollMarginTop: 72 }}>
       <div className="block-h"><h2 id={`fx-s-${id}-h`}><Ico name={icon} /> {title}</h2></div>
@@ -96,27 +99,25 @@ export function Settings() {
   const [maxPush, setMaxPush] = useState(3);
   const [emailBills, setEmailBills] = useState(true);
 
-  const jump = (id: string) => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(`fx-s-${id}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  };
+  const [openId, setOpenId] = useState('profile');
 
   return (
+    <Open.Provider value={openId}>
     <div className="page">
       <section className="fig">
         <div>
-          <span className="fig-label"><Ico name="sliders" size={20} /> {bn ? 'নিরাপত্তা রিজার্ভ' : 'Safety reserve'}</span>
+          <span className="fig-label"><Ico name="sliders" size={20} /> {bn ? 'নিরাপদ সীমা' : 'Safe limit'}</span>
           <CountUp className="fig-num" value={reserveNum} />
         </div>
         <div className="fig-side">
-          <Listen text={{ en: 'Your safety reserve is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপত্তা রিজার্ভ পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই Forecash সতর্ক করে। দুই-ধাপ লগইন চালু আছে।' }} />
+          <Listen text={{ en: 'Your safe limit is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপদ সীমা পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই Forecash সতর্ক করে। দুই-ধাপ লগইন চালু আছে।' }} />
           {twoStep ? <Stamp kind="signed" big land label={bn ? 'সুরক্ষিত' : 'Protected'} /> : <Stamp kind="watch" big land label={bn ? 'দুই-ধাপ চালু করুন' : 'Turn on 2-step'} />}
         </div>
       </section>
 
       <nav className="fx-jump" aria-label={bn ? 'সেটিংসের অংশ' : 'Settings sections'}>
         <div className="fx-chips">
-          {SECTIONS.map((s) => <button key={s.id} className="fx-chip" onClick={() => jump(s.id)}><Ico name={s.icon} size={16} /> {pick(s.label)}</button>)}
+          {SECTIONS.map((s) => <button key={s.id} className="fx-chip" aria-pressed={openId === s.id} onClick={() => setOpenId(s.id)}><Ico name={s.icon} size={16} /> {pick(s.label)}</button>)}
         </div>
       </nav>
 
@@ -125,7 +126,7 @@ export function Settings() {
           <label className="fx-field"><span>{bn ? 'ব্যবসার নাম' : 'Business name'}</span><input className="fx-input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="fx-field"><span>{bn ? 'শহর' : 'City'}</span><input className="fx-input" value={city} onChange={(e) => setCity(e.target.value)} /></label>
           <label className="fx-field">
-            <span>{bn ? 'নিরাপত্তা রিজার্ভ (টাকা)' : 'Safety reserve (Tk)'}</span>
+            <span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
             <input className="fx-input num" inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} />
             <small>{bn ? 'ক্যাশ এর নিচে নামার আগে সতর্কতা পাবেন' : 'You are warned before cash drops below this'}</small>
           </label>
@@ -328,5 +329,6 @@ export function Settings() {
         </SettingRow>
       </Section>
     </div>
+    </Open.Provider>
   );
 }

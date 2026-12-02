@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CountUp, Listen, Stamp } from '../components/Memo';
+import { Fold } from '../components/Simple';
 import { Ico, Sample, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { taka, useLang } from '../i18n';
 import '../features.css';
@@ -104,7 +105,8 @@ export function Payroll() {
       </section>
 
       <div className="split">
-        <section className="block" aria-labelledby="eid-h">
+        <Fold icon="star" title={bn ? 'সবার জন্য ঈদ বোনাস' : 'Eid bonus for everyone'}>
+        <section className="block in-fold" aria-labelledby="eid-h">
           <div className="block-h"><h2 id="eid-h"><Ico name="star" /> {bn ? 'সবার জন্য ঈদ বোনাস' : 'Eid bonus for everyone'}</h2></div>
           <label className="fx-field">
             <span>{bn ? 'মাসিক বেতনের কত শতাংশ?' : 'What percent of monthly salary?'}</span>
@@ -131,8 +133,10 @@ export function Payroll() {
             {bonusAdded && <button className="btn ghost" onClick={() => setStaff((ss) => ss.map((s) => ({ ...s, bonus: 0 })))}>{bn ? 'বোনাস সরান' : 'Remove bonus'}</button>}
           </div>
         </section>
+        </Fold>
 
-        <section className="block" aria-labelledby="slip-h">
+        <Fold icon="eye" title={bn ? 'বেতন স্লিপ: কর্মী যা দেখেন' : 'Payslip: what the employee sees'}>
+        <section className="block in-fold" aria-labelledby="slip-h">
           <div className="block-h"><h2 id="slip-h"><Ico name="eye" /> {bn ? 'বেতন স্লিপ: কর্মী যা দেখেন' : 'Payslip: what the employee sees'}</h2></div>
           <div className="seg" role="group" aria-label={bn ? 'কার স্লিপ' : 'Whose payslip'}>
             {staff.map((s) => <button key={s.id} aria-pressed={s.id === slipId} onClick={() => setSlipId(s.id)}>{(bn ? s.nameBn : s.name).split(' ')[0]}</button>)}
@@ -154,6 +158,7 @@ export function Payroll() {
             <Sample on={flash === 'link'} text={{ en: 'Sample only: no link was made. A real link would show this person only their own payslip.', bn: 'নমুনা মাত্র: কোনো লিংক তৈরি হয়নি। আসল লিংকে কর্মী শুধু নিজের স্লিপ দেখবেন।' }} />
           </article>
         </section>
+        </Fold>
       </div>
     </div>
   );

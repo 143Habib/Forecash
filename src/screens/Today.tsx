@@ -1,10 +1,9 @@
 import { useState, type CSSProperties } from 'react';
 import { Icon } from '../components/Icon';
 import { CountUp, DayStrip, Listen, Stamp } from '../components/Memo';
-import { toast } from '../components/Toast';
-import { Ico } from '../components/FxBits';
-import { RESERVE, START_CASH, agentSuggestions, attention, customers, dayDate, project, realistic } from '../data';
-import { digits, fmtDate, taka, useLang } from '../i18n';
+import { DecisionDeck, Fold } from '../components/Simple';
+import { RESERVE, START_CASH, customers, dayDate, project, realistic } from '../data';
+import { fmtDate, taka, useLang } from '../i18n';
 import '../extend.css';
 
 const values = project(realistic);
@@ -17,29 +16,16 @@ const MOVE_BN: Record<string, string> = {
   'Karim Textile: fabric bill': 'করিম টেক্সটাইল: কাপড়ের বিল',
 };
 
-type Verdict = 'yes' | 'no';
-
 export function Today() {
   const { lang } = useLang();
   const bn = lang === 'bn';
   const [span, setSpan] = useState<7 | 30>(30);
-  const [verdict, setVerdict] = useState<Record<string, Verdict>>({});
   const owed = customers.reduce((s, c) => s + c.due, 0);
   const say = {
-    en: `Good morning, Rahim. You have ${START_CASH.toLocaleString('en-IN')} taka today. On Friday the fourth of December, the fabric bill takes your cash below your safety reserve. A rescue plan is ready.`,
-    bn: 'শুভ সকাল, রহিম। আজ আপনার হাতে দেড় লাখ টাকা আছে। চার ডিসেম্বর শুক্রবার কাপড়ের বিলের কারণে ক্যাশ রিজার্ভের নিচে নেমে যাবে। সমাধানের পরিকল্পনা তৈরি আছে।',
+    en: `Good morning, Rahim. You have ${START_CASH.toLocaleString('en-IN')} taka today. On Friday the fourth of December, the fabric bill takes your cash below your safe limit. A rescue plan is ready.`,
+    bn: 'শুভ সকাল, রহিম। আজ আপনার হাতে দেড় লাখ টাকা আছে। চার ডিসেম্বর শুক্রবার কাপড়ের বিলের কারণে ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। সমাধানের পরিকল্পনা তৈরি আছে।',
   };
   const day = (d: number) => fmtDate(dayDate(d), lang);
-  const open = agentSuggestions.filter((s) => !verdict[s.id]).length;
-
-  const decide = (id: string, v: Verdict) => {
-    setVerdict((x) => ({ ...x, [id]: v }));
-    toast(v === 'yes'
-      ? (bn ? 'অনুমোদিত · শুধু নমুনা: কিছুই পাঠানো হয়নি' : 'Approved · sample only: nothing was sent')
-      : (bn ? 'এখন নয় · পরে আবার দেখাবে' : 'Not now · it will come back later'));
-  };
-  const undo = (id: string) => setVerdict((x) => { const n = { ...x }; delete n[id]; return n; });
-
   return (
     <div className="page">
       <div className="duo">
@@ -55,10 +41,10 @@ export function Today() {
           <div className="notice short" role="status">
             <Icon name="alert" size={26} />
             <div>
-              <b>{bn ? `${day(breach)} ক্যাশ ${taka(RESERVE, lang)} রিজার্ভের নিচে নামবে` : `Cash falls below your ${taka(RESERVE)} reserve on ${day(breach)}`}</b>
-              <span>{bn ? 'করিম টেক্সটাইলের বিল (৳৪,২০,০০০) ঢাকা ফ্যাশনের টাকা আসার আগেই দিতে হবে।' : 'The Karim Textile bill (Tk 4,20,000) is due before Dhaka Fashion usually pays.'}</span>
+              <b>{bn ? `${day(breach)} টাকা কম পড়বে` : `Cash runs short on ${day(breach)}`}</b>
+              <span>{bn ? 'কাপড়ের বিল ৳৪,২০,০০০, গ্রাহকের টাকা আসার আগেই।' : 'A Tk 4,20,000 fabric bill comes before customers pay.'}</span>
             </div>
-            <a className="btn danger" href="#/app/radar"><Icon name="spark" size={18} /> {bn ? 'ঘাটতি মেটান' : 'Fix this gap'}</a>
+            <a className="btn danger" href="#/app/radar"><Icon name="spark" size={18} /> {bn ? 'সমাধান দেখুন' : 'See the fix'}</a>
           </div>
         </div>
 
@@ -89,7 +75,7 @@ export function Today() {
                           : (bn ? 'কোনো লেনদেন নেই' : 'Nothing planned')}
                       </span>
                       <span className={`bal${below ? ' bad' : ''}`}>{taka(values[d], lang)}</span>
-                      <span className={below ? 'bad' : 'ok'} aria-label={below ? (bn ? 'রিজার্ভের নিচে' : 'Below reserve') : (bn ? 'নিরাপদ' : 'Safe')}>
+                      <span className={below ? 'bad' : 'ok'} aria-label={below ? (bn ? 'নিরাপদ সীমার নিচে' : 'Below safe limit') : (bn ? 'নিরাপদ' : 'Safe')}>
                         <Icon name={below ? 'alert' : 'check'} size={18} strokeWidth={2.4} />
                       </span>
                     </li>
@@ -100,57 +86,13 @@ export function Today() {
         </section>
       </div>
 
-      <div className="split">
-        <section className="block">
-          <div className="block-h">
-            <h2><Ico name="flag" /> {bn ? 'নজর দিন' : 'Needs attention'}</h2>
-            <span className="muted small">{bn ? `${digits(attention.length, lang)}টি কাজ` : `${attention.length} items`}</span>
-          </div>
-          <ul className="xt-list">
-            {attention.map((a) => (
-              <li key={a.id}>
-                <span className={`xt-ic ${a.tone}`}><Icon name={a.icon} size={20} /></span>
-                <span className="xt-txt"><b>{bn ? a.titleBn : a.title}</b><small>{bn ? a.subBn : a.sub}</small></span>
-                <span className="xt-act">
-                  {a.href
-                    ? <a className={`btn sm ${'ghost'}`} href={a.href}>{bn ? a.actionBn : a.action} <Icon name="arrow" size={15} /></a>
-                    : <button className="btn ghost sm" onClick={() => toast(bn ? 'শুধু নমুনা: ফোন ডায়ালার খোলা হয় না' : 'Sample only: the phone dialler is not opened')}><Icon name="send" size={15} /> {bn ? a.actionBn : a.action}</button>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className="today-low">
+      <section className="block">
+        <h2 className="plain-h">{bn ? 'আজ আপনার সিদ্ধান্ত' : 'Your decisions today'}</h2>
+        <DecisionDeck />
+      </section>
 
-        <section className="block">
-          <div className="block-h">
-            <h2><Icon name="spark" /> {bn ? 'সহকারীর পরামর্শ' : 'Agent suggestions'}</h2>
-            <span className="muted small">{open ? (bn ? `${digits(open, lang)}টি আপনার সিদ্ধান্তের অপেক্ষায়` : `${open} waiting for you`) : (bn ? 'সব দেখা হয়েছে' : 'All reviewed')}</span>
-          </div>
-          <ul className="xt-list">
-            {agentSuggestions.map((s) => {
-              const v = verdict[s.id];
-              return (
-                <li key={s.id} className={v === 'no' ? 'done' : ''}>
-                  <span className="xt-ic"><Icon name={s.icon} size={20} /></span>
-                  <span className="xt-txt"><b>{bn ? s.titleBn : s.title}</b><small>{bn ? s.whyBn : s.why}</small></span>
-                  <span className="xt-act">
-                    {!v && <>
-                      <button className="btn ok sm" onClick={() => decide(s.id, 'yes')}><Icon name="check" size={15} /> {bn ? 'অনুমোদন' : 'Approve'}</button>
-                      <button className="btn ghost sm" onClick={() => decide(s.id, 'no')}>{bn ? 'এখন নয়' : 'Not now'}</button>
-                    </>}
-                    {v === 'yes' && <Stamp kind="saved" land label={bn ? 'অনুমোদিত' : 'Approved'} />}
-                    {v === 'no' && <span className="muted small">{bn ? 'এখন নয়' : 'Not now'}</span>}
-                    {v && <button className="xt-undo" onClick={() => undo(s.id)}>{bn ? 'ফেরান' : 'Undo'}</button>}
-                    {s.href && <a className="link" href={s.href}>{bn ? 'বিল দেখুন' : 'See bill'}</a>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="xt-note"><Icon name="lock" size={16} /> {bn ? 'আপনি অনুমোদন না দিলে কিছুই হয় না। Forecash কখনো টাকা সরায় না।' : 'Nothing happens until you approve. Forecash never moves money.'}</p>
-        </section>
-      </div>
-
+      <Fold icon="history" title={bn ? 'এই মাস ও সাম্প্রতিক হিসাব' : 'This month and latest records'} meta={<span className="pos">+{taka(412_000 - 386_450, lang)}</span>}>
       <div className="split">
         <section className="block">
           <div className="block-h"><h2><Icon name="chart" /> {bn ? 'এই মাস' : 'This month'}</h2></div>
@@ -168,6 +110,8 @@ export function Today() {
             <li><span className="ic"><Icon name="shop" /></span><span className="lbl"><b>{bn ? 'দোকান ভাড়া' : 'Shop rent'}</b><small>{day(-7)}</small></span><span className="amt">−{taka(5_000, lang)}</span><span className="st"><Stamp kind="paid" /></span></li>
           </ul>
         </section>
+      </div>
+      </Fold>
       </div>
     </div>
   );

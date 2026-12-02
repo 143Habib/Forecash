@@ -90,12 +90,12 @@ export const plans = [
     steps: [
       'Remind Dhaka Fashion: Tk 80,000',
       'Ask Karim Textile to split Tk 4,20,000 into two parts',
-      'Still Tk 1,30,000 below the reserve on 13 Dec',
+      'Still Tk 1,30,000 below the safe limit on 13 Dec',
     ],
     stepsBn: [
       'ঢাকা ফ্যাশনকে মনে করান: ৳৮০,০০০',
       'করিম টেক্সটাইলকে ৳৪,২০,০০০ দুই ভাগে নিতে বলুন',
-      'তবুও ১৩ ডিসে রিজার্ভের চেয়ে ৳১,৩০,০০০ কম থাকবে',
+      'তবুও ১৩ ডিসে নিরাপদ সীমার চেয়ে ৳১,৩০,০০০ কম থাকবে',
     ],
   },
 ];
@@ -145,7 +145,7 @@ export const market = [
 ];
 
 export const alerts = [
-  { level: 'Alert', title: 'Cash falls below your reserve on Fri 4 Dec', titleBn: '৪ ডিসে শুক্রবার ক্যাশ রিজার্ভের নিচে নামবে', body: 'The Karim Textile bill (Tk 4,20,000) arrives before Dhaka Fashion pays. A rescue plan is ready.', bodyBn: 'ঢাকা ফ্যাশনের টাকা আসার আগেই করিম টেক্সটাইলের বিল (৳৪,২০,০০০) দিতে হবে। সমাধানের পরিকল্পনা তৈরি আছে।', time: '8:00 am', timeBn: 'সকাল ৮:০০' },
+  { level: 'Alert', title: 'Cash falls below your safe limit on Fri 4 Dec', titleBn: '৪ ডিসে শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে', body: 'The Karim Textile bill (Tk 4,20,000) arrives before Dhaka Fashion pays. A rescue plan is ready.', bodyBn: 'ঢাকা ফ্যাশনের টাকা আসার আগেই করিম টেক্সটাইলের বিল (৳৪,২০,০০০) দিতে হবে। সমাধানের পরিকল্পনা তৈরি আছে।', time: '8:00 am', timeBn: 'সকাল ৮:০০' },
   { level: 'Watch', title: 'Dhaka Fashion may pay late', titleBn: 'ঢাকা ফ্যাশন দেরিতে দিতে পারে', body: 'They usually pay 8 days after the due date. Expected around 10 Dec.', bodyBn: 'তারা সাধারণত শেষ তারিখের ৮ দিন পরে দেন। আনুমানিক ১০ ডিসে।', time: 'Yesterday', timeBn: 'গতকাল' },
   { level: 'Reminder', title: 'Nupur Boutique is 12 days overdue', titleBn: 'নুপুর বুটিক ১২ দিন দেরি করছে', body: 'Tk 35,000. A polite reminder in Bangla is drafted for you to send.', bodyBn: '৳৩৫,০০০। বাংলায় একটি ভদ্র অনুস্মারক তৈরি আছে, আপনি নিজে পাঠাবেন।', time: 'Yesterday', timeBn: 'গতকাল' },
   { level: 'Info', title: 'Weekly summary', titleBn: 'সাপ্তাহিক সারাংশ', body: 'Money in Tk 92,000 · money out Tk 61,450 · 14 new records.', bodyBn: 'আয় ৳৯২,০০০ · খরচ ৳৬১,৪৫০ · ১৪টি নতুন হিসাব।', time: 'Mon', timeBn: 'সোমবার' },
@@ -172,7 +172,7 @@ export const attention = [
   { id: 'collect', icon: 'users', tone: 'watch', title: 'Collect from Dhaka Fashion', titleBn: 'ঢাকা ফ্যাশন থেকে আদায়', sub: 'Tk 80,000 due 2 Dec · usually 8 days late', subBn: '৳৮০,০০০, ২ ডিসে · সাধারণত ৮ দিন দেরি', action: 'Call', actionBn: 'ফোন করুন', href: '' },
   { id: 'overdue', icon: 'clock', tone: 'short', title: 'Nupur Boutique is 12 days overdue', titleBn: 'নুপুর বুটিক ১২ দিন দেরি করছে', sub: 'Tk 35,000 · your oldest unpaid bill', subBn: '৳৩৫,০০০ · সবচেয়ে পুরোনো বাকি বিল', action: 'Remind', actionBn: 'মনে করান', href: '#/app/customers' },
   { id: 'approve', icon: 'check', tone: 'info', title: 'A payment waits for your approval', titleBn: 'একটি পেমেন্ট আপনার অনুমোদনের অপেক্ষায়', sub: 'Electricity · Tk 1,850', subBn: 'বিদ্যুৎ বিল · ৳১,৮৫০', action: 'Review', actionBn: 'দেখুন', href: '#/app/bills' },
-  { id: 'gap', icon: 'alert', tone: 'short', title: 'Cash shortfall ahead', titleBn: 'সামনে ক্যাশ ঘাটতি', sub: 'Below your reserve from Fri 4 Dec', subBn: '৪ ডিসে শুক্রবার থেকে রিজার্ভের নিচে', action: 'See plan', actionBn: 'সমাধান দেখুন', href: '#/app/radar' },
+  { id: 'gap', icon: 'alert', tone: 'short', title: 'Cash shortfall ahead', titleBn: 'সামনে ক্যাশ ঘাটতি', sub: 'Below your safe limit from Fri 4 Dec', subBn: '৪ ডিসে শুক্রবার থেকে নিরাপদ সীমার নিচে', action: 'See plan', actionBn: 'সমাধান দেখুন', href: '#/app/radar' },
 ];
 
 // Today · suggestions the assistant prepared. Nothing runs until the owner approves.
@@ -250,7 +250,7 @@ export const competitors = [
 
 // Alerts · the inbox. `act` is the one action an alert offers.
 export const inbox = [
-  { id: 'n1', level: 'Alert', title: 'Cash falls below your reserve on Fri 4 Dec', titleBn: '৪ ডিসে শুক্রবার ক্যাশ রিজার্ভের নিচে নামবে', body: 'The Karim Textile bill arrives before Dhaka Fashion pays. A rescue plan is ready.', bodyBn: 'ঢাকা ফ্যাশনের টাকা আসার আগেই করিম টেক্সটাইলের বিল। সমাধান তৈরি আছে।', time: '8:00 am', timeBn: 'সকাল ৮:০০', unread: true, act: 'plan' },
+  { id: 'n1', level: 'Alert', title: 'Cash falls below your safe limit on Fri 4 Dec', titleBn: '৪ ডিসে শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে', body: 'The Karim Textile bill arrives before Dhaka Fashion pays. A rescue plan is ready.', bodyBn: 'ঢাকা ফ্যাশনের টাকা আসার আগেই করিম টেক্সটাইলের বিল। সমাধান তৈরি আছে।', time: '8:00 am', timeBn: 'সকাল ৮:০০', unread: true, act: 'plan' },
   { id: 'n2', level: 'Reminder', title: 'Sadar Transport bill Tk 3,200 is due Mon 30 Nov', titleBn: 'সদর ট্রান্সপোর্টের ৳৩,২০০ বিল ৩০ নভে সোমবার দিতে হবে', body: 'Due in 2 days. Mark it paid once you pay at the counter or by bKash.', bodyBn: '২ দিন বাকি। কাউন্টারে বা বিকাশে দিলে পরিশোধ চিহ্ন দিন।', time: '7:30 am', timeBn: 'সকাল ৭:৩০', unread: true, act: 'paid' },
   { id: 'n3', level: 'Reminder', title: 'Nupur Boutique is 12 days overdue', titleBn: 'নুপুর বুটিক ১২ দিন দেরি করছে', body: 'Tk 35,000. A polite reminder in Bangla is drafted for you to send.', bodyBn: '৳৩৫,০০০। বাংলায় একটি ভদ্র অনুস্মারক তৈরি আছে।', time: 'Yesterday', timeBn: 'গতকাল', unread: true, act: 'remind' },
   { id: 'n4', level: 'Watch', title: 'A payment waits for your approval', titleBn: 'একটি পেমেন্ট অনুমোদনের অপেক্ষায়', body: 'Electricity, Tk 1,850. One day past its due date.', bodyBn: 'বিদ্যুৎ বিল, ৳১,৮৫০। শেষ তারিখ এক দিন পেরিয়েছে।', time: 'Yesterday', timeBn: 'গতকাল', unread: false, act: 'approve' },

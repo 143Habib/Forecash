@@ -19,7 +19,7 @@ type Item = { id: string; group: 'page' | 'action'; en: string; bn: string; icon
 const ITEMS: Item[] = [
   { id: 'today', group: 'page', en: 'Today', bn: 'আজ', icon: 'today', href: '#/app/today', keys: 'home cash aj' },
   { id: 'add', group: 'page', en: 'Add records', bn: 'হিসাব যোগ', icon: 'add', href: '#/app/add', keys: 'voice photo sms record' },
-  { id: 'radar', group: 'page', en: 'Cash radar', bn: 'ক্যাশ রাডার', icon: 'radar', href: '#/app/radar', keys: 'forecast 30 days gap plan' },
+  { id: 'radar', group: 'page', en: 'Look ahead', bn: 'সামনে দেখুন', icon: 'radar', href: '#/app/radar', keys: 'forecast 30 days gap plan' },
   { id: 'customers', group: 'page', en: 'Customers', bn: 'গ্রাহক', icon: 'users', href: '#/app/customers', keys: 'dues baki owe' },
   { id: 'loans', group: 'page', en: 'Loans', bn: 'ঋণ', icon: 'bank', href: '#/app/loans', keys: 'rin interest flat' },
   { id: 'insights', group: 'page', en: 'Insights', bn: 'ইনসাইট', icon: 'chart', href: '#/app/insights', keys: 'margin price' },

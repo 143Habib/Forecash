@@ -5,6 +5,7 @@ import { CountUp, Listen, Stamp } from '../components/Memo';
 import { RESERVE, dayDate, earlyAsk, eidPlan, planA, plans, project, realistic, type Movement } from '../data';
 import { digits, fmtDate, taka, useLang } from '../i18n';
 import { toast } from '../components/Toast';
+import { Fold } from '../components/Simple';
 import '../extend.css';
 
 const DUE_DAY = 4; // Dhaka Fashion's invoice is due on 2 Dec; cash lands on day 4 at the earliest
@@ -25,7 +26,7 @@ function withAsks(ids: string[]): Movement[] {
 const gapOf = (ids: string[]) => Math.max(0, RESERVE - Math.min(...project(withAsks(ids))));
 
 export function Radar() {
-  const { t, lang } = useLang();
+  const { lang } = useLang();
   const bn = lang === 'bn';
   const [view, setView] = useState<'cases' | 'plan'>('cases');
   const [late, setLate] = useState(8);
@@ -39,6 +40,7 @@ export function Radar() {
   const gapEnd = whatIf.length - 1 - [...whatIf].reverse().findIndex((v) => v < RESERVE);
   const shortDays = whatIf.filter((v) => v < RESERVE).length;
   const need = Math.max(0, RESERVE - lowest); // what it takes to keep the reserve on the worst day
+  const top = view === 'plan' ? plans[0].lowest : lowest; // the big number turns green the moment the plan is on
   const day = (d: number) => fmtDate(dayDate(d), lang);
 
   const series: Series[] = view === 'cases'
@@ -48,8 +50,26 @@ export function Radar() {
       { name: bn ? 'পরিকল্পনা ছাড়া' : 'Without a plan', values: project(realistic), color: 'var(--short)', dashed: true }];
 
   const say = {
-    en: `If Dhaka Fashion pays ${late} days late, your cash is lowest on ${dayDate(lowDay).toDateString()}, at ${Math.abs(lowest).toLocaleString('en-IN')} taka ${lowest < 0 ? 'in debt' : ''}. You would need ${need.toLocaleString('en-IN')} taka to keep your reserve. Plan A closes the whole gap.`,
-    bn: `ঢাকা ফ্যাশন ${late} দিন দেরিতে দিলে ${day(lowDay)} ক্যাশ সবচেয়ে কম হবে। রিজার্ভ ঠিক রাখতে ${taka(need, 'bn')} দরকার। পরিকল্পনা A পুরো ঘাটতি মেটায়।`,
+    en: `If Dhaka Fashion pays ${late} days late, your cash is lowest on ${dayDate(lowDay).toDateString()}, at ${Math.abs(lowest).toLocaleString('en-IN')} taka ${lowest < 0 ? 'in debt' : ''}. You would need ${need.toLocaleString('en-IN')} taka to keep your safe limit. Plan A closes the whole gap.`,
+    bn: `ঢাকা ফ্যাশন ${digits(late, 'bn')} দিন দেরিতে দিলে ${day(lowDay)} ক্যাশ সবচেয়ে কম হবে। নিরাপদ সীমা ঠিক রাখতে ${taka(need, 'bn')} দরকার। পরিকল্পনা A পুরো ঘাটতি মেটায়।`,
+  };
+
+  const planCard = (i: number) => {
+    const p = plans[i];
+    return (
+            <article className={`quote-slip${i === 0 ? ' best' : ''}`}>
+              {i === 0 ? <Stamp kind="best" /> : <Stamp kind="watch" label={bn ? `${digits(p.closes, lang)}% মেটায়` : `Closes ${p.closes}%`} />}
+              <h3><span className="plan-id">{bn ? 'পরিকল্পনা' : 'Plan'} {p.id} ·</span> {bn ? p.titleBn : p.title}</h3>
+              <ol>{(bn ? p.stepsBn : p.steps).map((s) => <li key={s}>{s}</li>)}</ol>
+              <div className="qs-foot">
+                <div><small>{bn ? 'সর্বনিম্ন ব্যালেন্স' : 'Lowest balance'}</small><b className={p.lowest >= RESERVE ? 'pos' : 'neg'}>{taka(p.lowest, lang)}</b></div>
+                <div><small>{bn ? 'খরচ' : 'Cost'}</small><b className="txt">{bn ? p.costBn : p.cost}</b></div>
+              </div>
+              {i === 0 && (accepted
+                ? <p className="okline"><Stamp kind="saved" land label={bn ? 'গৃহীত' : 'Accepted'} /> {bn ? '৩টি কাজ যোগ হয়েছে। আপনার অনুমতি ছাড়া কিছু পাঠানো হবে না।' : '3 tasks added. Nothing is sent without your tap.'}</p>
+                : <button className="btn primary" onClick={() => { setAccepted(true); setView('plan'); }}><Icon name="check" size={18} /> {bn ? 'পরিকল্পনা A নিন' : 'Accept plan A'}</button>)}
+            </article>
+    );
   };
 
   return (
@@ -58,29 +78,18 @@ export function Radar() {
         <div className="duo-a">
           <section className="fig">
             <div>
-              <span className="fig-label"><Icon name="alert" size={20} /> {bn ? 'আগামী ৩০ দিনে সবচেয়ে কম ক্যাশ' : 'Lowest cash in the next 30 days'}</span>
-              <CountUp className={`fig-num${lowest < RESERVE ? ' neg' : ''}`} value={lowest} ms={500} />
+              <span className="fig-label"><Icon name="alert" size={20} /> {view === 'plan' ? (bn ? 'পরিকল্পনা A নিলে সবচেয়ে কম ক্যাশ' : 'Lowest cash with plan A') : (bn ? 'আগামী ৩০ দিনে সবচেয়ে কম ক্যাশ' : 'Lowest cash in the next 30 days')}</span>
+              <CountUp className={`fig-num${top < RESERVE ? ' neg' : ''}`} value={top} ms={700} />
             </div>
             <div className="fig-side">
               <Listen text={say} />
-              {need > 0
+              {view === 'cases' && need > 0
                 ? <Stamp kind="short" land key={need} label={bn ? `ঘাটতি ${taka(need, lang)}` : `Short ${taka(need, lang)}`} />
                 : <Stamp kind="ok" land label={bn ? 'নিরাপদ' : 'Safe'} />}
             </div>
           </section>
 
-          <div className={`whatif${view === 'plan' ? ' off' : ''}`}>
-            <label htmlFor="late"><Icon name="clock" /> {bn ? 'ঢাকা ফ্যাশন কত দিন দেরিতে দেবে?' : 'What if Dhaka Fashion pays late?'}</label>
-            <output htmlFor="late">{digits(late, lang)} {bn ? 'দিন' : late === 1 ? 'day' : 'days'}</output>
-            <input id="late" type="range" min={0} max={14} value={late} onChange={(e) => setLate(Number(e.target.value))} disabled={view === 'plan'}
-              aria-valuetext={bn ? `${digits(late, lang)} দিন দেরি` : `${late} days late`} />
-            <dl className="readout" aria-live="polite">
-              <div><dt>{bn ? 'টাকা আসে' : 'Their Tk 80,000 lands'}</dt><dd>{day(payDay)}</dd></div>
-              <div><dt>{bn ? 'সবচেয়ে কম' : 'Lowest day'}</dt><dd className="neg">{day(lowDay)}</dd></div>
-              <div><dt>{bn ? 'রিজার্ভের নিচে' : 'Below reserve'}</dt><dd>{gapStart >= 0 ? `${day(gapStart)} – ${day(gapEnd)}` : '—'} <small>({digits(shortDays, lang)} {bn ? 'দিন' : 'days'})</small></dd></div>
-            </dl>
-            <p>{bn ? 'তারা সাধারণত ৮ দিন দেরিতে দেয়। স্লাইড করে দেখুন ক্যাশ কীভাবে বদলায়: ঘাটতি শেষ হয় রপ্তানি অর্ডারের টাকা এলে।' : 'They usually pay 8 days late. Slide to see how their delay moves your cash; the gap only closes when the export order pays.'}</p>
-          </div>
+          {planCard(0)}
         </div>
 
         <section className="block duo-b">
@@ -96,27 +105,22 @@ export function Radar() {
         </section>
       </div>
 
-      <section className="block">
-        <div className="block-h"><h2><Icon name="spark" /> {t('Rescue plans')}</h2><span className="muted small">{bn ? 'প্রতিটি সংখ্যা হিসাব করে বের করা' : 'Every number comes from the cash engine'}</span></div>
-        <div className="plans">
-          {plans.map((p, i) => (
-            <article key={p.id} className={`quote-slip${i === 0 ? ' best' : ''}`}>
-              {i === 0 ? <Stamp kind="best" /> : <Stamp kind="watch" label={bn ? `${digits(p.closes, lang)}% মেটায়` : `Closes ${p.closes}%`} />}
-              <h3><span className="plan-id">{bn ? 'পরিকল্পনা' : 'Plan'} {p.id} ·</span> {bn ? p.titleBn : p.title}</h3>
-              <ol>{(bn ? p.stepsBn : p.steps).map((s) => <li key={s}>{s}</li>)}</ol>
-              <div className="qs-foot">
-                <div><small>{bn ? 'সর্বনিম্ন ব্যালেন্স' : 'Lowest balance'}</small><b className={p.lowest >= RESERVE ? 'pos' : 'neg'}>{taka(p.lowest, lang)}</b></div>
-                <div><small>{bn ? 'খরচ' : 'Cost'}</small><b className="txt">{bn ? p.costBn : p.cost}</b></div>
-              </div>
-              {i === 0 && (accepted
-                ? <p className="okline"><Stamp kind="saved" land label={bn ? 'গৃহীত' : 'Accepted'} /> {bn ? '৩টি কাজ যোগ হয়েছে। আপনার অনুমতি ছাড়া কিছু পাঠানো হবে না।' : '3 tasks added. Nothing is sent without your tap.'}</p>
-                : <button className="btn primary" onClick={() => { setAccepted(true); setView('plan'); }}><Icon name="check" size={18} /> {bn ? 'পরিকল্পনা A নিন' : 'Accept plan A'}</button>)}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <PlanAhead />
+      <Fold icon="clock" title={bn ? 'গ্রাহক আরও দেরি করলে?' : 'What if a customer pays even later?'} meta={`${digits(late, lang)} ${bn ? 'দিন' : 'days'}`}>
+          <div className={`whatif${view === 'plan' ? ' off' : ''}`}>
+            <label htmlFor="late"><Icon name="clock" /> {bn ? 'ঢাকা ফ্যাশন কত দিন দেরিতে দেবে?' : 'What if Dhaka Fashion pays late?'}</label>
+            <output htmlFor="late">{digits(late, lang)} {bn ? 'দিন' : late === 1 ? 'day' : 'days'}</output>
+            <input id="late" type="range" min={0} max={14} value={late} onChange={(e) => setLate(Number(e.target.value))} disabled={view === 'plan'}
+              aria-valuetext={bn ? `${digits(late, lang)} দিন দেরি` : `${late} days late`} />
+            <dl className="readout" aria-live="polite">
+              <div><dt>{bn ? 'টাকা আসে' : 'Their Tk 80,000 lands'}</dt><dd>{day(payDay)}</dd></div>
+              <div><dt>{bn ? 'সবচেয়ে কম' : 'Lowest day'}</dt><dd className="neg">{day(lowDay)}</dd></div>
+              <div><dt>{bn ? 'নিরাপদ সীমার নিচে' : 'Below safe limit'}</dt><dd>{gapStart >= 0 ? `${day(gapStart)} – ${day(gapEnd)}` : '—'} <small>({digits(shortDays, lang)} {bn ? 'দিন' : 'days'})</small></dd></div>
+            </dl>
+            <p>{bn ? 'তারা সাধারণত ৮ দিন দেরিতে দেয়। স্লাইড করে দেখুন ক্যাশ কীভাবে বদলায়: ঘাটতি শেষ হয় রপ্তানি অর্ডারের টাকা এলে।' : 'They usually pay 8 days late. Slide to see how their delay moves your cash; the gap only closes when the export order pays.'}</p>
+          </div>
+      </Fold>
+      <Fold icon="bank" title={bn ? 'ঋণ ছাড়া অন্য উপায়' : 'Another way, without a loan'} meta={bn ? '৬৪% মেটায়' : 'Closes 64%'}>{planCard(1)}</Fold>
+      <Fold icon="star" title={bn ? 'আগে আদায় ও ঈদের প্রস্তুতি' : 'Collect early, and get ready for Eid'}><PlanAhead /></Fold>
     </div>
   );
 }

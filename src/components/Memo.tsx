@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { RESERVE, dayDate } from '../data';
 import { fmtDate, taka, useLang, type Lang } from '../i18n';
 import { useTheme } from '../theme';
-import { canSpeak, hasBnVoice, speak } from '../speak';
+import { canSpeak, hasBnVoice, speak, hasClip } from '../speak';
 
 /* ---------- Rubber stamps: status is a shape + icon + word, never colour alone ---------- */
 
@@ -96,13 +96,14 @@ export function Listen({ text, label = true }: { text: { en: string; bn: string 
   const stop = useRef<() => void>(() => {});
   useEffect(() => () => stop.current(), []);
   useEffect(() => {
-    if (!canSpeak()) return;
+    if (!('speechSynthesis' in window)) return;
     const check = () => setBnVoice(hasBnVoice());
     window.speechSynthesis.addEventListener?.('voiceschanged', check);
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
   }, []);
   if (!canSpeak()) return null;
-  const enVoice = lang === 'bn' && !bnVoice;
+  if (import.meta.env.DEV) ((window as unknown as { __say?: Set<string> }).__say ??= new Set()).add(text.bn);
+  const enVoice = lang === 'bn' && !bnVoice && !hasClip(text.bn);
   const click = () => {
     if (on) { stop.current(); return; }
     setOn(true);
@@ -157,18 +158,18 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
       <div className="strip-read" aria-live="polite">
         <span className="strip-day">{active === 0 ? (lang === 'bn' ? 'আজ' : 'Today') : fmtDay(active, lang)}</span>
         <CountUp className={`strip-val${below ? ' neg' : ''}`} value={v} ms={drag ? 0 : 320} />
-        <span className={`strip-state${below ? ' neg' : ' pos'}`}><Icon name={below ? 'alert' : 'check'} size={18} strokeWidth={2.4} /> {below ? (lang === 'bn' ? 'রিজার্ভের নিচে' : 'Below your reserve') : (lang === 'bn' ? 'নিরাপদ' : 'Safe')}</span>
+        <span className={`strip-state${below ? ' neg' : ' pos'}`}><Icon name={below ? 'alert' : 'check'} size={18} strokeWidth={2.4} /> {below ? (lang === 'bn' ? 'নিরাপদ সীমার নিচে' : 'Below your safe limit') : (lang === 'bn' ? 'নিরাপদ' : 'Safe')}</span>
       </div>
       <div className="stubs" ref={box} role="slider" tabIndex={0} aria-label={label}
         aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={active}
-        aria-valuetext={`${fmtDay(active, lang)}: ${taka(v, lang)}${below ? (lang === 'bn' ? ', রিজার্ভের নিচে' : ', below your safety reserve') : ''}`}
+        aria-valuetext={`${fmtDay(active, lang)}: ${taka(v, lang)}${below ? (lang === 'bn' ? ', নিরাপদ সীমার নিচে' : ', below your safe limit') : ''}`}
         onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); setDrag(true); pick(e); }}
         onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') { setDrag(true); pick(e); } }}
         onPointerUp={() => setDrag(false)} onPointerLeave={() => setDrag(false)} onPointerCancel={() => setDrag(false)}
         onKeyDown={key}
         style={{ '--res': frac(RESERVE), '--zero': zero, '--n': n } as CSSProperties}>
         <span className="zero-line" aria-hidden="true" />
-        <span className="res-line" aria-hidden="true"><em>{lang === 'bn' ? 'রিজার্ভ' : 'Reserve'} {taka(RESERVE, lang)}</em></span>
+        <span className="res-line" aria-hidden="true"><em>{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'}<b>{taka(RESERVE, lang)}</b></em></span>
         {values.map((val, i) => {
           const f = frac(val);
           const bottom = Math.min(f, zero);

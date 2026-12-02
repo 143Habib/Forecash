@@ -4,9 +4,8 @@ import { fmtDate, taka, useLang } from '../i18n';
 
 export type Series = { name: string; values: number[]; color: string; dashed?: boolean };
 
-const W = 720;
-const H = 260;
-const PAD = { l: 92, r: 16, t: 16, b: 32 };
+const WIDE = { W: 720, H: 260, PAD: { l: 92, r: 16, t: 16, b: 32 }, days: [0, 7, 14, 21, 28] };
+const PHONE = { W: 380, H: 250, PAD: { l: 84, r: 10, t: 16, b: 30 }, days: [0, 14, 28] };
 
 /** Glide from the old line to the new one when the numbers change (a slider, a plan). */
 function useTween(target: number[], ms = 520): number[] {
@@ -35,6 +34,7 @@ function useTween(target: number[], ms = 520): number[] {
 /** Line chart with a soft glow: the shortfall zone under the reserve is hatched red. */
 export function CashChart({ series: input, markBreach = true }: { series: Series[]; markBreach?: boolean }) {
   const { lang } = useLang();
+  const { W, H, PAD, days: marks } = window.innerWidth < 760 ? PHONE : WIDE;
   const first = useTween(input[0].values);
   const series = [{ ...input[0], values: first }, ...input.slice(1)];
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -51,8 +51,8 @@ export function CashChart({ series: input, markBreach = true }: { series: Series
   const ticks = [max * 0.9, (max + min) / 2, min * 0.9].map((v) => Math.round(v / 10_000) * 10_000)
     .filter((v) => Math.abs(y(v) - y(RESERVE)) > 22);
   const label = lang === 'bn'
-    ? `আগামী ৩০ দিনের ক্যাশের পূর্বাভাস। ${breach > 0 ? `${fmtDate(dayDate(breach), lang)} রিজার্ভের নিচে নামে।` : 'রিজার্ভের ওপরে থাকে।'}`
-    : `Cash projection for the next 30 days. ${breach > 0 ? `Falls below the reserve on ${fmtDate(dayDate(breach), lang)}.` : 'Stays above the reserve.'}`;
+    ? `আগামী ৩০ দিনের ক্যাশের পূর্বাভাস। ${breach > 0 ? `${fmtDate(dayDate(breach), lang)} নিরাপদ সীমার নিচে নামে।` : 'নিরাপদ সীমার ওপরে থাকে।'}`
+    : `Cash projection for the next 30 days. ${breach > 0 ? `Falls below the safe limit on ${fmtDate(dayDate(breach), lang)}.` : 'Stays above the safe limit.'}`;
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
@@ -69,7 +69,7 @@ export function CashChart({ series: input, markBreach = true }: { series: Series
       ))}
       <rect x={PAD.l} y={y(RESERVE)} width={W - PAD.l - PAD.r} height={Math.max(0, y(min) - y(RESERVE))} fill={`url(#hatch-${uid})`} />
       <line x1={PAD.l} x2={W - PAD.r} y1={y(RESERVE)} y2={y(RESERVE)} className="reserve" />
-      <text x={PAD.l + 8} y={y(RESERVE) + 17} className="axis reserve-label">{lang === 'bn' ? 'রিজার্ভ' : 'Reserve'} {taka(RESERVE, lang)}</text>
+      <text x={x(days * 0.46)} y={y(RESERVE) + 17} textAnchor="middle" className="axis reserve-label">{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'} {taka(RESERVE, lang)}</text>
       {[...series].reverse().map((s) => (s.dashed
         ? <path key={s.name} d={path(s.values)} fill="none" style={{ stroke: s.color }} strokeWidth={2} strokeDasharray="5 6" strokeLinejoin="round" opacity={0.75} />
         : (
@@ -87,7 +87,7 @@ export function CashChart({ series: input, markBreach = true }: { series: Series
           </text>
         </g>
       )}
-      {[0, 7, 14, 21, 28].map((d) => (
+      {marks.map((d) => (
         <text key={d} x={x(d)} y={H - 8} textAnchor="middle" className="axis">
           {fmtDate(dayDate(d), lang, { day: 'numeric', month: 'short' })}
         </text>

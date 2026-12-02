@@ -1,0 +1,2 @@
+// Names of the recorded Bangla clips in public/voice (AI-generated voice, see README). Made from the same text the Listen buttons carry.
+export const VOICE_CLIPS = new Set<string>(['122bfox', '1ws6osd', '14h8by2', '1wr2rde', '101tnam', 'hq072w', 'iz5dcb', 'i6r4sc', 'gfzxli', '1wfbyb9', '1e3pkio', '1c09ct5', 'mzd0dp', 'ujmhym', 'g571lu', '2y9hmk', 'wjwigf', '2fnnhj', '1w4ub4w', '6t6nz6', 'od7ztp', '1pwwjx8']);

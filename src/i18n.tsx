@@ -5,7 +5,7 @@ export type Lang = 'en' | 'bn';
 const BN: Record<string, string> = {
   'Today': 'আজ',
   'Add records': 'হিসাব যোগ',
-  'Cash radar': 'ক্যাশ রাডার',
+  'Look ahead': 'সামনে দেখুন',
   'Customers': 'গ্রাহক',
   'Loans': 'ঋণ',
   'Insights': 'ইনসাইট',
@@ -16,7 +16,7 @@ const BN: Record<string, string> = {
   'Money out this month': 'এই মাসে খরচ',
   'Customers owe you': 'গ্রাহকের বাকি',
   'Next 30 days': 'আগামী ৩০ দিন',
-  'Safety reserve': 'নিরাপত্তা রিজার্ভ',
+  'Safe limit': 'নিরাপদ সীমা',
   'Fix this gap': 'ঘাটতি মেটান',
   'Record a voice note': 'ভয়েস নোট রেকর্ড করুন',
   'Make drafts': 'ড্রাফট তৈরি করুন',

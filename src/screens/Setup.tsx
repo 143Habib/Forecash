@@ -11,7 +11,7 @@ const STEPS: { id: string; icon: string; label: Bi; say: Bi }[] = [
   { id: 'identity', icon: 'shop', label: { en: 'Identity', bn: 'পরিচয়' }, say: { en: 'Step one. Tell us your business name, your name and your city.', bn: 'ধাপ এক। ব্যবসার নাম, আপনার নাম আর শহর বলুন।' } },
   { id: 'products', icon: 'tear', label: { en: 'Products', bn: 'পণ্য' }, say: { en: 'Step two. What do you sell? Add a few things.', bn: 'ধাপ দুই। আপনি কী বিক্রি করেন? কয়েকটি যোগ করুন।' } },
   { id: 'operations', icon: 'truck', label: { en: 'Operations', bn: 'কাজকর্ম' }, say: { en: 'Step three. How do customers pay you, and how many people work with you?', bn: 'ধাপ তিন। গ্রাহক কীভাবে টাকা দেন, আর কতজন আপনার সাথে কাজ করেন?' } },
-  { id: 'goals', icon: 'star', label: { en: 'Goals', bn: 'লক্ষ্য' }, say: { en: 'Step four. Set your safety reserve and pick what matters most to you.', bn: 'ধাপ চার। নিরাপত্তা রিজার্ভ ঠিক করুন আর কোনটা আপনার কাছে জরুরি তা বাছুন।' } },
+  { id: 'goals', icon: 'star', label: { en: 'Goals', bn: 'লক্ষ্য' }, say: { en: 'Step four. Set your safe limit and pick what matters most to you.', bn: 'ধাপ চার। নিরাপদ সীমা ঠিক করুন আর কোনটা আপনার কাছে জরুরি তা বাছুন।' } },
   { id: 'consent', icon: 'shield', label: { en: 'Consent', bn: 'সম্মতি' }, say: { en: 'Step five. Choose what Forecash may read. You can change this any time.', bn: 'ধাপ পাঁচ। Forecash কী পড়তে পারবে তা বাছুন। যেকোনো সময় বদলাতে পারবেন।' } },
 ];
 
@@ -154,7 +154,7 @@ export function Setup() {
   );
   if (step === 3) body = (
     <div className="fx-form" style={{ gridTemplateColumns: '1fr' }}>
-      <label className="fx-field"><span>{bn ? 'নিরাপত্তা রিজার্ভ (টাকা)' : 'Safety reserve (Tk)'}</span>
+      <label className="fx-field"><span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
         <input className="fx-input short num" inputMode="numeric" value={v.reserve} onChange={(e) => up('reserve', e.target.value)} />
         <small>{bn ? 'ক্যাশ এর নিচে নামার আগে Forecash সতর্ক করবে। অনেকে এক মাসের খরচের সমান রাখেন।' : 'Forecash warns you before cash drops below this. Many keep about one month of costs.'}</small></label>
       <div className="fx-field">
@@ -216,7 +216,7 @@ export function Setup() {
                 <dt>{bn ? 'পণ্য' : 'Products'}</dt><dd>{listOf(PRODUCT_IDEAS, v.products)}</dd>
                 <dt>{bn ? 'টাকা আসে' : 'Paid by'}</dt><dd>{listOf(PAY, v.pay)}</dd>
                 <dt>{bn ? 'কর্মী' : 'Staff'}</dt><dd>{digits(latin(v.staff) || '0', bn)} · {digits(v.days.length, bn)} {bn ? 'দিন খোলা' : 'days open'}</dd>
-                <dt>{bn ? 'রিজার্ভ' : 'Reserve'}</dt><dd className="mono">{taka(reserveNum, lang)}</dd>
+                <dt>{bn ? 'নিরাপদ সীমা' : 'Safe limit'}</dt><dd className="mono">{taka(reserveNum, lang)}</dd>
                 <dt>{bn ? 'লক্ষ্য' : 'Goals'}</dt><dd>{listOf(GOALS, v.goals)}</dd>
                 <dt>{bn ? 'SMS পড়া' : 'Read SMS'}</dt><dd>{yesNo(v.consent.sms)}</dd>
                 <dt>{bn ? 'ভয়েস নোট' : 'Voice notes'}</dt><dd>{yesNo(v.consent.voice)}</dd>

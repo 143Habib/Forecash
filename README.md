@@ -14,17 +14,17 @@ Most small businesses in Bangladesh keep records in notebooks, SMS alerts and me
 
 ## What the prototype shows
 
-The landing page and every app screen share one green-neon design, in **dark** and **light** mode. Neon always carries meaning: green for your cash and forecast, lime for the main action, red for danger. Motion is smooth throughout (screen and theme transitions, count-up figures, scroll reveals) and switches off for people who prefer reduced motion.
+The landing page and every app screen share one green-neon design, in **dark** and **light** mode. Neon always carries meaning: green for your cash and forecast, lime for the main action, red for danger. Motion switches off for people who prefer reduced motion. Inside the app each screen shows one main thing first; details wait in folds that open with a tap.
 
 Built for owners who may not read comfortably: every key fact comes as **a picture, a colour, a big number and a voice**.
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | A glowing cash terrain whose front ridge is the 30-day forecast, today's cash, and a scrubbable 30-day strip |
-| **Today** | Cash in hand, the next 7 or 30 days, what needs attention, and suggestions the owner approves one by one |
-| **Add records** | Picture tiles for non-readers; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
+| **Landing** | A 3D journey you travel by scrolling: the road is the sample shop's real 30-day forecast. It breaks on 4 December, a three-step plan becomes the bridge, a loan sign turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. Phones without WebGL get a simpler drawing |
+| **Today** | Cash in hand, the next 7 or 30 days, the one alert that matters, and decisions shown one card at a time |
+| **Add records** | Picture tiles and taka notes to tap, so an amount needs no typing or reading; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
 | **Ask your books** | Questions in Bangla, Banglish or English, answered from the sample records with the sources listed |
-| **Cash radar** | A "what if a customer pays late?" slider, rescue plans A and B, an early-collection planner and an Eid cash plan |
+| **Look ahead** | The lowest day in the next 30, a "what if a customer pays late?" slider, rescue plans A and B, an early-collection planner and an Eid cash plan |
 | **Customers** | Who owes what, the chance of full payment, a polite reminder in Bangla or English, and payment matching |
 | **Bills to pay** | Supplier bills, a possible duplicate flagged, two-person approval, and a letter asking for more time |
 | **Salaries** | Staff pay, an Eid bonus preview, and what the employee's payslip looks like |
@@ -37,7 +37,7 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 
 `Ctrl K` opens a search for every screen. All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
 
-Every screen has a **Listen** button that reads its key fact aloud using the phone's own voice (no data leaves the device), a Bangla/English switch, and a light/dark switch that remembers the choice.
+Every screen has a **Listen** button that reads its key fact aloud. Bangla plays short recorded clips that ship with the site, because many phones have no Bangla voice; English uses the phone's own voice. No data leaves the device. There is also a Bangla/English switch and a light/dark switch that remembers the choice.
 
 ## Run it locally
 
@@ -53,9 +53,10 @@ npm run preview   # serve the production build
 ## Tech stack (Round 1)
 
 - React 19, TypeScript, Vite
-- Hand-written CSS, inline SVG and one canvas animation; no UI, chart or animation library
+- three.js (MIT) for the 3D journey, loaded only on the landing page; the scene itself is written in code, with no bought or downloaded models
+- Hand-written CSS and inline SVG; no UI or chart library
 - Google Fonts: Anek Bangla (Bangla and Latin), Martian Mono (serial numbers and figures)
-- Browser Speech Synthesis for read-aloud (built into the browser; no AI service is called)
+- Read-aloud: recorded Bangla clips in `public/voice`, and the browser's own Speech Synthesis for English
 - Hosted as a static site on Vercel
 
 ## Planned for the build phase (11–20 Dec 2026)
@@ -73,8 +74,9 @@ Nothing below exists in this repository yet; it is the plan the team will build 
 | Tool | Used for |
 | --- | --- |
 | Claude Code (Anthropic) | Helped write the prototype's interface code and this README, under the team's direction and review |
+| Microsoft neural voice `bn-BD-NabanitaNeural`, through the `edge-tts` tool | **AI-generated voice:** the Bangla read-aloud clips in `public/voice` were made with it once, before publishing. The site itself does not call it |
 | Google Fonts | Web fonts |
-| Browser speech synthesis | Read-aloud on each screen (the phone's built-in voice; not an AI service) |
+| Browser speech synthesis | English read-aloud, and Bangla text with no recorded clip (the phone's built-in voice) |
 | Vercel | Static hosting |
 
 The prototype itself contains no AI model and makes no calls to any AI service. All numbers, names and messages in it are sample data.

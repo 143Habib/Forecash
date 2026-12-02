@@ -44,8 +44,8 @@ function answer(raw: string): Answer {
     const after = START_CASH - 5_000 - 420_000;
     return {
       text: {
-        en: `Not in full. Paying ${T(420_000).en} on Fri 4 Dec takes your cash to ${T(after).en}, which is ${T(RESERVE - after).en} below your safety reserve. Plan A works: collect Dhaka Fashion early, pay Karim Textile in two halves (4 Dec and 24 Dec) and take the bank SME loan. Your lowest cash is then ${T(118_000).en}.`,
-        bn: `পুরোটা না। শুক্রবার ৪ ডিসেম্বর ${T(420_000).bn} দিলে ক্যাশ হবে ${T(after).bn}, নিরাপত্তা রিজার্ভের চেয়ে ${T(RESERVE - after).bn} কম। পরিকল্পনা A কাজ করবে: ঢাকা ফ্যাশনের টাকা আগে আদায়, করিম টেক্সটাইলকে দুই ভাগে (৪ ও ২৪ ডিসেম্বর) দেওয়া আর ব্যাংকের এসএমই ঋণ। তখন সবচেয়ে কম ক্যাশ থাকবে ${T(118_000).bn}।`,
+        en: `Not in full. Paying ${T(420_000).en} on Fri 4 Dec takes your cash to ${T(after).en}, which is ${T(RESERVE - after).en} below your safe limit. Plan A works: collect Dhaka Fashion early, pay Karim Textile in two halves (4 Dec and 24 Dec) and take the bank SME loan. Your lowest cash is then ${T(118_000).en}.`,
+        bn: `পুরোটা না। শুক্রবার ৪ ডিসেম্বর ${T(420_000).bn} দিলে ক্যাশ হবে ${T(after).bn}, নিরাপদ সীমার চেয়ে ${T(RESERVE - after).bn} কম। পরিকল্পনা A কাজ করবে: ঢাকা ফ্যাশনের টাকা আগে আদায়, করিম টেক্সটাইলকে দুই ভাগে (৪ ও ২৪ ডিসেম্বর) দেওয়া আর ব্যাংকের এসএমই ঋণ। তখন সবচেয়ে কম ক্যাশ থাকবে ${T(118_000).bn}।`,
       },
       sources: [
         { en: `Karim Textile fabric bill · due Fri 4 Dec · ${T(420_000).en}`, bn: `করিম টেক্সটাইলের কাপড়ের বিল · শুক্র ৪ ডিসে · ${T(420_000).bn}` },
@@ -83,12 +83,12 @@ function answer(raw: string): Answer {
   if (/(cash|ক্যাশ|taka|টাকা|koto|kto|কত|নগদ|balance|hand|hate)/.test(s)) {
     return {
       text: {
-        en: `You have ${T(START_CASH).en} in hand today. That is ${T(START_CASH - RESERVE).en} above your safety reserve of ${T(RESERVE).en}. Careful: the Karim Textile bill on Fri 4 Dec is bigger than all of it.`,
-        bn: `আজ হাতে ${T(START_CASH).bn} আছে। এটা আপনার নিরাপত্তা রিজার্ভ ${T(RESERVE).bn}-এর চেয়ে ${T(START_CASH - RESERVE).bn} বেশি। সাবধান: শুক্রবার ৪ ডিসেম্বর করিম টেক্সটাইলের বিল এর চেয়েও বড়।`,
+        en: `You have ${T(START_CASH).en} in hand today. That is ${T(START_CASH - RESERVE).en} above your safe limit of ${T(RESERVE).en}. Careful: the Karim Textile bill on Fri 4 Dec is bigger than all of it.`,
+        bn: `আজ হাতে ${T(START_CASH).bn} আছে। এটা আপনার নিরাপদ সীমা ${T(RESERVE).bn}-এর চেয়ে ${T(START_CASH - RESERVE).bn} বেশি। সাবধান: শুক্রবার ৪ ডিসেম্বর করিম টেক্সটাইলের বিল এর চেয়েও বড়।`,
       },
       sources: [
         { en: `Cash count · Sat 28 Nov · ${T(START_CASH).en}`, bn: `ক্যাশ গণনা · শনি ২৮ নভে · ${T(START_CASH).bn}` },
-        { en: `Safety reserve · Settings · ${T(RESERVE).en}`, bn: `নিরাপত্তা রিজার্ভ · সেটিংস · ${T(RESERVE).bn}` },
+        { en: `Safe limit · Settings · ${T(RESERVE).en}`, bn: `নিরাপদ সীমা · সেটিংস · ${T(RESERVE).bn}` },
         { en: `Karim Textile bill · due Fri 4 Dec · ${T(420_000).en}`, bn: `করিম টেক্সটাইলের বিল · শুক্র ৪ ডিসে · ${T(420_000).bn}` },
       ],
     };

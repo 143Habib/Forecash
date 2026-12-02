@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Listen, Stamp } from '../components/Memo';
+import { Fold } from '../components/Simple';
 import { Ico, Sample, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { passport } from '../data';
 import { taka, useLang } from '../i18n';
@@ -139,7 +140,8 @@ export function Activity() {
         </ol>
       </section>
 
-      <section className="block" aria-labelledby="fix-h">
+      <Fold icon="edit" title={bn ? 'একটি হিসাব ঠিক করুন' : 'Correct an entry'}>
+      <section className="block in-fold" aria-labelledby="fix-h">
         <div className="block-h">
           <h2 id="fix-h"><Ico name="edit" /> {bn ? 'একটি হিসাব ঠিক করুন' : 'Correct an entry'}</h2>
           <span className="muted small">{bn ? 'হাতে লেখা হিসাব বদলানো যায়; আসলটা ইতিহাসে থাকে' : 'Hand-typed records can be fixed; the original stays in history'}</span>
@@ -197,6 +199,7 @@ export function Activity() {
           <p className="fx-note"><Ico name="shield" size={15} /> {bn ? 'আসল অঙ্কটি কখনো মোছে না। ঋণদাতা পাসপোর্টে সংশোধনের সংখ্যা দেখতে পান।' : 'The original amount is never erased. A lender sees how many corrections were made in the passport.'}</p>
         </article>
       </section>
+      </Fold>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CountUp, Listen, Stamp } from '../components/Memo';
+import { Fold } from '../components/Simple';
 import { Ico, Sample, Switch, digits, useFlash, type Bi } from '../components/FxBits';
 import { taka, useLang } from '../i18n';
 import '../features.css';
@@ -175,7 +176,8 @@ export function Bills() {
         </ul>
       </section>
 
-      <section className="block" aria-labelledby="sup-h">
+      <Fold icon="truck" title={bn ? 'সরবরাহকারী: চালু বা বন্ধ' : 'Suppliers: allow or block'}>
+      <section className="block in-fold" aria-labelledby="sup-h">
         <div className="block-h">
           <h2 id="sup-h"><Ico name="truck" /> {bn ? 'সরবরাহকারী' : 'Suppliers'}</h2>
           <span className="muted small">{bn ? 'বন্ধ করা সরবরাহকারীর বিল প্রস্তুত করা যাবে না' : 'Bills from a blocked supplier cannot be prepared'}</span>
@@ -191,8 +193,10 @@ export function Bills() {
           ))}
         </div>
       </section>
+      </Fold>
 
-      <section className="block" aria-labelledby="time-h">
+      <Fold icon="clock" title={bn ? 'সরবরাহকারীর কাছে আরও সময় চান' : 'Ask a supplier for more time'}>
+      <section className="block in-fold" aria-labelledby="time-h">
         <div className="block-h">
           <h2 id="time-h"><Ico name="clock" /> {bn ? 'আরও সময় চান' : 'Ask for more time'}</h2>
           <div className="seg" role="group" aria-label={bn ? 'চিঠির ভাষা' : 'Letter language'}>
@@ -209,6 +213,7 @@ export function Bills() {
           <Sample on={flash === 'copyfail'} text={{ en: 'Could not copy here. Press and hold the letter to select it.', bn: 'এখানে কপি হলো না। চিঠিটি চেপে ধরে নির্বাচন করুন।' }} />
         </div>
       </section>
+      </Fold>
     </div>
   );
 }

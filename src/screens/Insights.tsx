@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Icon } from '../components/Icon';
 import { Listen, Stamp } from '../components/Memo';
+import { Fold } from '../components/Simple';
 import { toast } from '../components/Toast';
 import { competitors, market, marketFresh, monthlyIn, passport, products } from '../data';
 import { digits, taka, useLang } from '../i18n';
@@ -18,7 +19,7 @@ const SHORT: Record<string, { en: string; bn: string }> = {
 const FACTORS = [
   { en: 'Keeps records', bn: 'হিসাব রাখা', v: 90, w: 0.35, why: `${passport.records} records in 90 days, none edited`, whyBn: '৯০ দিনে ২১৪টি হিসাব, কোনোটি বদলানো হয়নি' },
   { en: 'Pays on time', bn: 'সময়মতো পরিশোধ', v: passport.onTime, w: 0.35, why: `${passport.onTime}% of bills paid on time`, whyBn: '৯২% বিল সময়মতো দেওয়া' },
-  { en: 'Cash cushion', bn: 'ক্যাশের মজুত', v: 30, w: 0.3, why: 'Forecast dips below your reserve for 20 days', whyBn: 'পূর্বাভাসে ২০ দিন রিজার্ভের নিচে' },
+  { en: 'Cash cushion', bn: 'ক্যাশের মজুত', v: 30, w: 0.3, why: 'Forecast dips below your safe limit for 20 days', whyBn: 'পূর্বাভাসে ২০ দিন নিরাপদ সীমার নিচে' },
 ];
 const SCORE = Math.round(FACTORS.reduce((s, f) => s + f.v * f.w, 0));
 
@@ -106,7 +107,8 @@ export function Insights() {
           </div>
           <p className="muted small">{bn ? 'ব্রেক-ইভেন: এর নিচে বেচলে লোকসান। পরিবহন ও হ্যান্ডলিংয়ের জন্য প্রায় ৪% ধরা হয়েছে (নমুনা অনুমান)।' : 'Break-even: sell below it and you lose money. Allows about 4% for transport and handling (sample assumption).'}</p>
         </section>
-        <section className="block">
+        <Fold icon="globe" title={bn ? 'বাজারের খবর' : 'Market news'}>
+        <section className="block in-fold">
           <div className="block-h"><h2><Icon name="globe" /> {bn ? 'বাজারের খবর' : 'Market watch'}</h2><span className="muted small">{bn ? 'সূত্রসহ' : 'With sources'}</span></div>
           <ul className="mlist">
             {market.map((m) => (
@@ -124,9 +126,11 @@ export function Insights() {
             </div>
           </details>
         </section>
+        </Fold>
       </div>
 
-      <section className="block">
+      <Fold icon="chart" title={bn ? 'দাম বদলে দেখুন, বৃদ্ধি ও স্কোর' : 'Try a price, see your growth and score'}>
+      <section className="block in-fold">
         <div className="block-h">
           <h2><Icon name="chart" /> {bn ? 'হিসাব করে দেখুন' : 'Work it out'}</h2>
           <div className="seg xt-scroll" role="group" aria-label={bn ? 'কোন হিসাব' : 'Which view'}>
@@ -183,7 +187,7 @@ export function Insights() {
             <div className="xt-stack">
               <div className="xt-score"><b>{digits(SCORE, lang)}</b><span className="muted">/ {digits(100, lang)} · {bn ? 'ব্যবসার সক্ষমতা' : 'business capability'}</span></div>
               <div className={`xt-meter${SCORE < 60 ? ' warn' : ''}`} style={{ '--v': SCORE } as CSSProperties} aria-hidden="true"><i /></div>
-              <p className="xt-note"><Icon name="spark" size={16} /> {bn ? 'সবচেয়ে বেশি বাড়াবে: রিজার্ভ ৳৫০,০০০ ধরে রাখা (প্রায় +৯)। স্কোরটি পাসপোর্টে যায়।' : 'Biggest lift: keep your Tk 50,000 reserve (about +9). The score goes on your passport.'}</p>
+              <p className="xt-note"><Icon name="spark" size={16} /> {bn ? 'সবচেয়ে বেশি বাড়াবে: নিরাপদ সীমা ৳৫০,০০০ ধরে রাখা (প্রায় +৯)। স্কোরটি পাসপোর্টে যায়।' : 'Biggest lift: keep your Tk 50,000 safe limit (about +9). The score goes on your passport.'}</p>
             </div>
             <ul className="xt-factors">
               {FACTORS.map((f) => (
@@ -197,6 +201,7 @@ export function Insights() {
           </div>
         )}
       </section>
+      </Fold>
 
       <section className="block">
         <div className="block-h"><h2><Icon name="spark" /> {bn ? 'তিনটি পথ' : 'Three ways forward'}</h2><span className="muted small">{bn ? 'শুধু আপনার নিজের হিসাব থেকে · সিদ্ধান্ত আপনার' : 'From your own figures only · you decide'}</span></div>
