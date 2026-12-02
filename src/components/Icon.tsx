@@ -45,13 +45,18 @@ export function Icon({ name, size = 20, strokeWidth = 1.9 }: { name: keyof typeo
   );
 }
 
-/** A memo slip with a torn, perforated foot and a red serial dot. */
+/**
+ * The Forecash mark: an F whose top arm is a forward arrow (cash seen ahead), on a dark tile.
+ * Under 24px a heavier, simpler cut keeps the arrow and the F readable at favicon size.
+ */
 export function Logo({ size = 32 }: { size?: number }) {
+  const small = size < 24;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="logo">
-      <path d="M8 4h32a3 3 0 0 1 3 3v31l-3.5 3l-3.5-3l-3.5 3l-3.5-3l-3.5 3l-3.5-3l-3.5 3l-3.5-3l-3.5 3l-3-2.6V7a3 3 0 0 1 3-3z" className="logo-sheet" />
-      <path d="M16 31V14h16M16 22.5h10" fill="none" className="logo-ink" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="33.5" cy="29" r="3.6" className="logo-dot" />
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="logo" focusable="false">
+      <rect x="1" y="1" width="46" height="46" rx="12" className="logo-tile" />
+      {small
+        ? <path d="M14 38V13h18M26 7l6 6l-6 6M14 28h9" fill="none" className="logo-mark" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+        : <path d="M15 37V14h19M28.5 8.5L34 14l-5.5 5.5M15 26.5h10.5" fill="none" className="logo-mark" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 }

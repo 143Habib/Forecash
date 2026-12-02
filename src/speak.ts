@@ -21,3 +21,8 @@ export function speak(text: { en: string; bn: string }, lang: 'en' | 'bn', onEnd
   synth.speak(u);
   return () => { synth.cancel(); onEnd(); };
 }
+
+/** True when the phone has a Bangla voice; voices can load late, so callers re-check on 'voiceschanged'. */
+export function hasBnVoice(): boolean {
+  return canSpeak() && window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith('bn'));
+}

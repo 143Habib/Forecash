@@ -35,7 +35,7 @@ Credit history and foresight from the records people already make, by voice, in 
 - "Never moves money" and "the owner decides" are product promises.
 
 ## Evidence on Hand
-- Sample data in `src/data.ts`. Verified facts used in copy: 7.8M+ CMSMEs in Bangladesh; a "9% flat" loan ≈ 17.7% true yearly cost.
+- Sample data in `src/data.ts`. Verified facts used in copy: 7.8M+ CMSMEs in Bangladesh; a "9% flat" loan ≈ 17.5% true yearly cost.
 - No real customers, testimonials, partners, logos or usage metrics exist. Do not invent them.
 
 ## Product Principles

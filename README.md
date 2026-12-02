@@ -20,15 +20,22 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | A glowing cash terrain whose front ridge is the 30-day forecast, today's cash, and a scrubbable 30-day strip with the shortfall marked |
-| **Today** | One huge cash figure, a "Short" alert tag, read-aloud briefing, the 30-day strip, this month's ledger |
-| **Add records** | Picture tiles (sale, rent, transport, electricity, wages, tea) for non-readers; a Banglish voice note turned into drafts you check and save; bill photo and bKash/Nagad SMS (all scripted) |
-| **Cash radar** | A "what if a customer pays late?" slider that moves the forecast live; rescue plans A and B |
-| **Customers** | Who owes what, tagged by payment habit, and a polite reminder in Bangla or English |
-| **Loans** | Offers compared by true yearly cost; the "9% flat" trap flagged |
-| **Insights** | Margins, market watch and three ways forward |
-| **Passport** | A signed summary of the owner's cash discipline, checkable by QR |
-| **Alerts** | Alerts by level and how they behave |
+| **Landing** | A glowing cash terrain whose front ridge is the 30-day forecast, today's cash, and a scrubbable 30-day strip |
+| **Today** | Cash in hand, the next 7 or 30 days, what needs attention, and suggestions the owner approves one by one |
+| **Add records** | Picture tiles for non-readers; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
+| **Ask your books** | Questions in Bangla, Banglish or English, answered from the sample records with the sources listed |
+| **Cash radar** | A "what if a customer pays late?" slider, rescue plans A and B, an early-collection planner and an Eid cash plan |
+| **Customers** | Who owes what, the chance of full payment, a polite reminder in Bangla or English, and payment matching |
+| **Bills to pay** | Supplier bills, a possible duplicate flagged, two-person approval, and a letter asking for more time |
+| **Salaries** | Staff pay, an Eid bonus preview, and what the employee's payslip looks like |
+| **Loans** | Offers compared by true yearly cost, an offer reader, a Murabaha converter, and which offers cover the gap |
+| **Insights** | Margins and break-even, a price test, growth, a business score, market watch and three ways forward |
+| **Passport** | A signed summary of the owner's cash discipline, its expiry and revoke flow, and what a lender sees |
+| **Alerts** | An inbox with one action per alert, and the rules for when Forecash speaks up |
+| **Activity history** | A linked history where corrections keep the old value visible |
+| **Settings**, **Business setup** | Team roles, privacy, data and connections; a five-step setup |
+
+`Ctrl K` opens a search for every screen. All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
 
 Every screen has a **Listen** button that reads its key fact aloud using the phone's own voice (no data leaves the device), a Bangla/English switch, and a light/dark switch that remembers the choice.
 

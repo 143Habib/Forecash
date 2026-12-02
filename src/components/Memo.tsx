@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icon } from './Icon';
 import { RESERVE, dayDate } from '../data';
-import { taka, useLang } from '../i18n';
+import { fmtDate, taka, useLang, type Lang } from '../i18n';
 import { useTheme } from '../theme';
-import { canSpeak, speak } from '../speak';
+import { canSpeak, hasBnVoice, speak } from '../speak';
 
 /* ---------- Rubber stamps: status is a shape + icon + word, never colour alone ---------- */
 
@@ -42,7 +42,7 @@ export function CountUp({ value, className = '', ms = 1100 }: { value: number; c
   const [shown, setShown] = useState(value);
   const from = useRef<number | null>(null);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); from.current = value; return; }
+    if (ms <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); from.current = value; return; }
     const start = from.current ?? value * 0.6;
     const t0 = performance.now();
     let raf = 0;
@@ -92,9 +92,17 @@ export function LangSwitch({ wide = false }: { wide?: boolean }) {
 export function Listen({ text, label = true }: { text: { en: string; bn: string }; label?: boolean }) {
   const { lang } = useLang();
   const [on, setOn] = useState(false);
+  const [bnVoice, setBnVoice] = useState(hasBnVoice);
   const stop = useRef<() => void>(() => {});
   useEffect(() => () => stop.current(), []);
+  useEffect(() => {
+    if (!canSpeak()) return;
+    const check = () => setBnVoice(hasBnVoice());
+    window.speechSynthesis.addEventListener?.('voiceschanged', check);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
+  }, []);
   if (!canSpeak()) return null;
+  const enVoice = lang === 'bn' && !bnVoice;
   const click = () => {
     if (on) { stop.current(); return; }
     setOn(true);
@@ -102,9 +110,11 @@ export function Listen({ text, label = true }: { text: { en: string; bn: string 
   };
   return (
     <button className={`listen${on ? ' on' : ''}`} onClick={click} aria-pressed={on}
-      aria-label={on ? 'Stop reading' : 'Read this aloud'}>
+      aria-label={on ? (lang === 'bn' ? 'পড়া থামান' : 'Stop reading') : (lang === 'bn' ? 'পড়ে শোনান' : 'Read this aloud')}
+      title={enVoice ? 'এই ফোনে বাংলা কণ্ঠ নেই, ইংরেজিতে পড়া হবে' : undefined}>
       <span className="listen-ic"><Icon name={on ? 'stop' : 'speaker'} size={18} /></span>
       {label && <span>{on ? (lang === 'bn' ? 'থামুন' : 'Stop') : (lang === 'bn' ? 'শুনুন' : 'Listen')}</span>}
+      {label && enVoice && <small className="listen-note">ইংরেজি কণ্ঠ</small>}
       {on && <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>}
     </button>
   );
@@ -112,12 +122,13 @@ export function Listen({ text, label = true }: { text: { en: string; bn: string 
 
 /* ---------- The 30-day strip: each day is a stub; scrub to read any day ---------- */
 
-const fmtDay = (d: number) => dayDate(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDay = (d: number, lang: Lang) => fmtDate(dayDate(d), lang);
 
 export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { values: number[]; start?: number; label?: string }) {
   const { lang } = useLang();
   const breach = values.findIndex((v) => v < RESERVE);
   const [active, setActive] = useState(start ?? (breach > 0 ? breach : 0));
+  const [drag, setDrag] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const hi = Math.max(...values, RESERVE) * 1.06;
   const lo = Math.min(...values, 0) * 1.12;
@@ -144,15 +155,16 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
   return (
     <div className="strip">
       <div className="strip-read" aria-live="polite">
-        <span className="strip-day">{active === 0 ? (lang === 'bn' ? 'আজ' : 'Today') : fmtDay(active)}</span>
-        <CountUp className={`strip-val${below ? ' neg' : ''}`} value={v} ms={320} />
+        <span className="strip-day">{active === 0 ? (lang === 'bn' ? 'আজ' : 'Today') : fmtDay(active, lang)}</span>
+        <CountUp className={`strip-val${below ? ' neg' : ''}`} value={v} ms={drag ? 0 : 320} />
         <span className={`strip-state${below ? ' neg' : ' pos'}`}><Icon name={below ? 'alert' : 'check'} size={18} strokeWidth={2.4} /> {below ? (lang === 'bn' ? 'রিজার্ভের নিচে' : 'Below your reserve') : (lang === 'bn' ? 'নিরাপদ' : 'Safe')}</span>
       </div>
       <div className="stubs" ref={box} role="slider" tabIndex={0} aria-label={label}
         aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={active}
-        aria-valuetext={`${fmtDay(active)}: ${taka(v)}${below ? ', below your safety reserve' : ''}`}
-        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); pick(e); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') pick(e); }}
+        aria-valuetext={`${fmtDay(active, lang)}: ${taka(v, lang)}${below ? (lang === 'bn' ? ', রিজার্ভের নিচে' : ', below your safety reserve') : ''}`}
+        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); setDrag(true); pick(e); }}
+        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') { setDrag(true); pick(e); } }}
+        onPointerUp={() => setDrag(false)} onPointerLeave={() => setDrag(false)} onPointerCancel={() => setDrag(false)}
         onKeyDown={key}
         style={{ '--res': frac(RESERVE), '--zero': zero, '--n': n } as CSSProperties}>
         <span className="zero-line" aria-hidden="true" />
@@ -165,15 +177,10 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
             <span key={i} className={`stub${val < RESERVE ? ' neg' : ''}${val < 0 ? ' debt' : ''}${i === active ? ' on' : ''}`}
               style={{ '--b': bottom, '--h': height, '--i': i } as CSSProperties}>
               <i />
-              <small>{dayDate(i).getDate()}</small>
+              <small>{fmtDate(dayDate(i), lang, { day: 'numeric' })}</small>
             </span>
           );
         })}
-        {breach > 0 && (
-          <span className="stub-stamp" style={{ '--at': (breach + 0.5) / n } as CSSProperties} aria-hidden="true">
-            <Stamp kind="short" land delay={1100} tilt={-8} />
-          </span>
-        )}
       </div>
     </div>
   );

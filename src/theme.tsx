@@ -30,8 +30,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.style.setProperty('--vx', `${x ?? window.innerWidth - 40}px`);
       root.style.setProperty('--vy', `${y ?? 40}px`);
       root.classList.add('vt-theme');
-      const vt = doc.startViewTransition(run) as { finished?: Promise<void> };
-      vt.finished?.finally(() => root.classList.remove('vt-theme'));
+      const vt = doc.startViewTransition(run) as { ready?: Promise<void>; finished?: Promise<void> };
+      vt.ready?.catch(() => { /* a newer transition replaced this one */ });
+      vt.finished?.catch(() => {}).finally(() => root.classList.remove('vt-theme'));
     } else run();
   }, []);
 

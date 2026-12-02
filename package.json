@@ -2,7 +2,7 @@
   "name": "forecash",
   "private": true,
   "version": "0.1.0",
-  "description": "Forecash: see tomorrow's cash today. Round 1 static frontend prototype (sample data, no backend).",
+  "description": "Forecash: see tomorrow's cash today. Static front-end prototype with sample data.",
   "type": "module",
   "license": "MIT",
   "scripts": {

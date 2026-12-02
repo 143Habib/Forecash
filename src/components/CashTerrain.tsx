@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { RESERVE, dayDate, project, realistic } from '../data';
+import { RESERVE, project, realistic } from '../data';
 
 // A glowing "terrain" of ridge lines. Far ridges are rolling hills; the
 // nearest ridge is the real 30-day cash forecast of the sample business,
@@ -8,9 +8,10 @@ import { RESERVE, dayDate, project, realistic } from '../data';
 const ROWS = 42;
 const PTS = 150;
 type Pal = { bg: string; a: string; b: string; red: string; dark: boolean };
-function readPal(): Pal {
-  const cs = getComputedStyle(document.documentElement);
-  const dark = document.documentElement.dataset.theme === 'dark';
+// Colours come from the canvas's own context, so a dark hero band stays dark in the light theme.
+function readPal(el: Element): Pal {
+  const cs = getComputedStyle(el);
+  const dark = document.documentElement.dataset.theme === 'dark' || !!el.closest('.dark-band');
   return { bg: cs.getPropertyValue('--bg').trim() || '#020705', a: cs.getPropertyValue('--neon-rgb').trim() || '57,255,143',
     b: cs.getPropertyValue('--lime-rgb').trim() || '200,255,61', red: cs.getPropertyValue('--danger-rgb').trim() || '255,77,109', dark };
 }
@@ -29,8 +30,6 @@ export function CashTerrain() {
     const hi = Math.max(...values);
     const norm = values.map((v) => (v - lo) / (hi - lo));
     const reserveN = (RESERVE - lo) / (hi - lo);
-    const breachDay = values.findIndex((v) => v < RESERVE);
-    const breachLabel = `${dayDate(breachDay).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · below reserve`;
     const cash = (x: number) => {
       const f = x * (norm.length - 1);
       const i = Math.min(norm.length - 2, Math.floor(f));
@@ -43,8 +42,8 @@ export function CashTerrain() {
       x: Math.random(), y: Math.random() * 0.55, r: Math.random() * 1.2 + 0.3, p: Math.random() * Math.PI * 2,
     }));
 
-    let P = readPal();
-    const mo = new MutationObserver(() => { P = readPal(); if (reduce) draw(2); });
+    let P = readPal(canvas);
+    const mo = new MutationObserver(() => { P = readPal(canvas); if (reduce) draw(2); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, raf = 0, visible = true;
@@ -154,15 +153,6 @@ export function CashTerrain() {
         ctx.beginPath(); ctx.arc(p.x, p.y, 6 + pulse * 22, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = `rgb(${P.red})`;
         ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
-        const tw = ctx.measureText(breachLabel).width;
-        const lx = Math.min(p.x + 12, W - tw - 24);
-        const ly = p.y + 30;
-        ctx.fillStyle = P.dark ? 'rgba(20,6,10,.85)' : 'rgba(255,255,255,.92)';
-        ctx.strokeStyle = `rgba(${P.red},.6)`;
-        ctx.beginPath(); ctx.roundRect(lx, ly - 15, tw + 16, 24, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = P.dark ? '#ffc2cd' : `rgb(${P.red})`;
-        ctx.fillText(breachLabel, lx + 8, ly + 1);
       }
 
       // scanning light travelling along the forecast

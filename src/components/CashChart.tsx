@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { RESERVE, dayDate } from '../data';
-import { taka, useLang } from '../i18n';
+import { fmtDate, taka, useLang } from '../i18n';
 
 export type Series = { name: string; values: number[]; color: string; dashed?: boolean };
 
@@ -8,9 +8,35 @@ const W = 720;
 const H = 260;
 const PAD = { l: 92, r: 16, t: 16, b: 32 };
 
-/** Line chart drawn like a carbon impression: the stroke plus a faint offset copy, the shortfall zone hatched red. */
-export function CashChart({ series, markBreach = true }: { series: Series[]; markBreach?: boolean }) {
+/** Glide from the old line to the new one when the numbers change (a slider, a plan). */
+function useTween(target: number[], ms = 520): number[] {
+  const [shown, setShown] = useState(target);
+  const last = useRef(target);
+  const key = target.join(',');
+  useEffect(() => {
+    const from = last.current;
+    if (from.length !== target.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { last.current = target; setShown(target); return; }
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      const cur = target.map((v, i) => from[i] + (v - from[i]) * e);
+      last.current = cur;
+      setShown(cur);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [key, ms]);
+  return shown;
+}
+
+/** Line chart with a soft glow: the shortfall zone under the reserve is hatched red. */
+export function CashChart({ series: input, markBreach = true }: { series: Series[]; markBreach?: boolean }) {
   const { lang } = useLang();
+  const first = useTween(input[0].values);
+  const series = [{ ...input[0], values: first }, ...input.slice(1)];
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const all = series.flatMap((s) => s.values).concat(RESERVE);
   const max = Math.max(...all) * 1.08;
@@ -21,8 +47,12 @@ export function CashChart({ series, markBreach = true }: { series: Series[]; mar
   const path = (vals: number[]) => vals.map((v, d) => `${d === 0 ? 'M' : 'L'}${x(d).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   const main = series[0].values;
   const breach = main.findIndex((v) => v < RESERVE);
-  const ticks = [max * 0.9, (max + min) / 2, min * 0.9].map((v) => Math.round(v / 10_000) * 10_000);
-  const label = `Cash projection for the next 30 days. ${breach > 0 ? `Falls below the reserve on ${dayDate(breach).toDateString()}.` : 'Stays above the reserve.'}`;
+  // y ticks, minus any that would crowd the reserve line and its label
+  const ticks = [max * 0.9, (max + min) / 2, min * 0.9].map((v) => Math.round(v / 10_000) * 10_000)
+    .filter((v) => Math.abs(y(v) - y(RESERVE)) > 22);
+  const label = lang === 'bn'
+    ? `আগামী ৩০ দিনের ক্যাশের পূর্বাভাস। ${breach > 0 ? `${fmtDate(dayDate(breach), lang)} রিজার্ভের নিচে নামে।` : 'রিজার্ভের ওপরে থাকে।'}`
+    : `Cash projection for the next 30 days. ${breach > 0 ? `Falls below the reserve on ${fmtDate(dayDate(breach), lang)}.` : 'Stays above the reserve.'}`;
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
@@ -39,7 +69,7 @@ export function CashChart({ series, markBreach = true }: { series: Series[]; mar
       ))}
       <rect x={PAD.l} y={y(RESERVE)} width={W - PAD.l - PAD.r} height={Math.max(0, y(min) - y(RESERVE))} fill={`url(#hatch-${uid})`} />
       <line x1={PAD.l} x2={W - PAD.r} y1={y(RESERVE)} y2={y(RESERVE)} className="reserve" />
-      <text x={W - PAD.r} y={y(RESERVE) - 7} textAnchor="end" className="axis reserve-label">{lang === 'bn' ? 'রিজার্ভ' : 'Reserve'} {taka(RESERVE, lang)}</text>
+      <text x={PAD.l + 8} y={y(RESERVE) + 17} className="axis reserve-label">{lang === 'bn' ? 'রিজার্ভ' : 'Reserve'} {taka(RESERVE, lang)}</text>
       {[...series].reverse().map((s) => (s.dashed
         ? <path key={s.name} d={path(s.values)} fill="none" style={{ stroke: s.color }} strokeWidth={2} strokeDasharray="5 6" strokeLinejoin="round" opacity={0.75} />
         : (
@@ -53,13 +83,13 @@ export function CashChart({ series, markBreach = true }: { series: Series[]; mar
         <g>
           <circle cx={x(breach)} cy={y(main[breach])} r={7} style={{ fill: 'var(--paper)', stroke: 'var(--short)' }} strokeWidth={3} />
           <text x={x(breach) + 12} y={y(main[breach]) + 20} className="breach-label">
-            {dayDate(breach).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+            {fmtDate(dayDate(breach), lang)}
           </text>
         </g>
       )}
       {[0, 7, 14, 21, 28].map((d) => (
         <text key={d} x={x(d)} y={H - 8} textAnchor="middle" className="axis">
-          {dayDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+          {fmtDate(dayDate(d), lang, { day: 'numeric', month: 'short' })}
         </text>
       ))}
     </svg>
