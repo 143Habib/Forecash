@@ -1,6 +1,7 @@
 // The rest of the landing page. Each section floats over the same 3D world; `data-scene` tells the world which shape to take.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, Logo } from '../components/Icon';
+import { GetAppButton } from '../components/GetApp';
 import { DayStrip } from '../components/Memo';
 import { RESERVE, START_CASH, project, realistic } from '../data';
 import { digits, taka, useLang } from '../i18n';
@@ -51,7 +52,7 @@ function PayDemo() {
       <span className="dm-top">{bn ? 'আজকের বিক্রি' : 'Sales today'}</span>
       <b className="dm-big" aria-live="polite">{taka(total, lang)}</b>
       <div className="dm-orb" key={n} data-on={n > 0}><i /><i /><i /><Icon name="speaker" size={34} /></div>
-      <p className="dm-line">{last ? <><b>{bn ? last.whoBn : last.who}</b> +{taka(last.amount, lang)} <small>{last.via}</small></> : (bn ? 'টাকার অপেক্ষায়…' : 'Waiting for a payment…')}</p>
+      <p className="dm-line">{last ? <><b>{bn ? last.whoBn : last.who}</b> +{taka(last.amount, lang)} <small>{bn ? ({ bKash: 'বিকাশ', Nagad: 'নগদ', Cash: 'হাতে হাতে' } as Record<string, string>)[last.via] ?? last.via : last.via}</small></> : (bn ? 'টাকার অপেক্ষায়…' : 'Waiting for a payment…')}</p>
       <button className="dm-btn" onClick={take}>{bn ? 'নমুনা পেমেন্ট আনুন' : 'Send a sample payment'}</button>
     </div>
   );
@@ -88,7 +89,7 @@ function GoalDemo() {
       <span className="dm-top">{bn ? 'ঈদের বাজার' : 'Eid stock'}</span>
       <b className="dm-big" aria-live="polite">{taka(have, lang)}</b>
       <div className="dm-vessel" style={{ '--f': have / goal } as CSSProperties}><i /><span>{digits(Math.round((have / goal) * 100), lang)}%</span></div>
-      <p className="dm-line">{left ? (bn ? `সপ্তাহে ৳২,৫০০ রাখলে আর ${digits(weeks, lang)} সপ্তাহ` : `${weeks} more weeks at Tk 2,500 a week`) : (bn ? 'লক্ষ্য পূরণ!' : 'You made it.')}</p>
+      <p className="dm-line">{left ? (bn ? `সপ্তাহে ৳২,৫০০ রাখলে আর ${digits(weeks, lang)} সপ্তাহ` : `${weeks} more week${weeks > 1 ? 's' : ''} at Tk 2,500 a week`) : (bn ? 'লক্ষ্য পূরণ!' : 'You made it.')}</p>
       <div className="dm-two">{[500, 1000].map((v) => <button key={v} className="dm-btn" disabled={!left} onClick={() => setHave((h) => Math.min(goal, h + v))}>+{taka(v, lang)}</button>)}</div>
     </div>
   );
@@ -104,7 +105,7 @@ function StockDemo() {
       <b className={`dm-big${low ? ' low' : ''}`} aria-live="polite">{bn ? `${digits(left, lang)} থান` : `${left} rolls`}</b>
       <div className="dm-shelf" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} className={i < left ? '' : 'out'} />)}</div>
       <p className="dm-line">{low
-        ? (bn ? `আর ${digits(Math.max(1, Math.round(left / 4)), lang)} দিন চলবে। নতুন মাল ৳৩৬,০০০, হাতে থাকবে ${taka(after, lang)}` : `${Math.max(1, Math.round(left / 4))} days left. A refill is Tk 36,000 and leaves ${taka(after, lang)}`)
+        ? (bn ? `আর ${digits(Math.max(1, Math.round(left / 4)), lang)} দিন চলবে। নতুন মাল ৳৩৬,০০০, হাতে থাকবে ${taka(after, lang)}` : `${Math.max(1, Math.round(left / 4))} day${Math.round(left / 4) > 1 ? 's' : ''} left. A refill is Tk 36,000 and leaves ${taka(after, lang)}`)
         : (bn ? `আর ${digits(Math.round(left / 4), lang)} দিন চলবে` : `${Math.round(left / 4)} days left`)}</p>
       <button className="dm-btn" onClick={() => setLeft(low && left <= 4 ? 24 : Math.max(0, left - 4))}>{left <= 4 ? (bn ? 'তাক ভরুন' : 'Refill the shelf') : (bn ? '৪ থান বিক্রি করুন' : 'Sell 4 rolls')}</button>
     </div>
@@ -114,7 +115,7 @@ function StockDemo() {
 const QA = [
   { q: ['Hate koto ache?', 'হাতে কত আছে?'], a: [`${taka(START_CASH)}. That is ${taka(START_CASH - RESERVE)} above your safe limit.`, `${taka(START_CASH, 'bn')}। নিরাপদ সীমার চেয়ে ${taka(START_CASH - RESERVE, 'bn')} বেশি।`], s: ['From 5 records up to today', 'আজ পর্যন্ত ৫টি হিসাব থেকে'] },
   { q: ['Ke ke baki?', 'কে কে বাকি রেখেছে?'], a: ['Four customers owe Tk 8,35,000. Nupur Boutique is 12 days late.', '৪ জনের কাছে ৳৮,৩৫,০০০ বাকি। নুপুর বুটিক ১২ দিন দেরি করছে।'], s: ['From the dues book', 'বাকির খাতা থেকে'] },
-  { q: ['Karim er bill dite parbo?', 'করিমের বিল দিতে পারব?'], a: ['Not in full on 4 December. Split it in two and it works.', '৪ ডিসেম্বর পুরোটা পারবেন না। দুই ভাগে দিলে হবে।'], s: ['From the 30-day forecast', '৩০ দিনের পূর্বাভাস থেকে'] },
+  { q: ['Karim er bill dite parbo?', 'করিমের বিল দিতে পারব?'], a: ['Not in full on 4 December. Pay it in two halves, collect one due early and take the bank loan, and it works.', '৪ ডিসেম্বর পুরোটা পারবেন না। দুই ভাগে দিন, একটা বাকি আগে তুলুন আর ব্যাংকের ঋণটা নিন, তাহলে হবে।'], s: ['From the 30-day forecast', '৩০ দিনের পূর্বাভাস থেকে'] },
 ];
 function AskDemo() {
   const { lang } = useLang(); const k = lang === 'bn' ? 1 : 0;
@@ -222,7 +223,7 @@ function Behind() {
 /* ---------- Promises and questions ---------- */
 
 const FAQ = [
-  { q: ['Can it take money from my account?', 'এটা কি আমার টাকা তুলতে পারে?'], a: ['No. It has no button for paying anyone. It plans and reminds; you pay the way you already do.', 'না। টাকা পাঠানোর কোনো বোতামই এতে নেই। এটা পরিকল্পনা করে আর মনে করায়; টাকা আপনি আগের মতোই দেন।'] },
+  { q: ['Can it take money from my account?', 'এটা কি আমার টাকা তুলতে পারে?'], a: ['No. Nothing in it can send money. When you mark a bill or a salary as paid, it only writes that down; you pay the way you already do.', 'না। এটা দিয়ে টাকা পাঠানোই যায় না। বিল বা বেতন “দেওয়া হয়েছে” চাপলে শুধু লিখে রাখে; টাকা আপনি আগের মতোই দেন।'] },
   { q: ['I cannot read well. Can I use it?', 'আমি ভালো পড়তে পারি না। চালাতে পারব?'], a: ['Yes. Pictures, colours and taka notes do the work, and every screen can be read aloud in Bangla.', 'পারবেন। ছবি, রং আর টাকার নোট দিয়েই কাজ চলে। প্রতিটি পাতা বাংলায় পড়ে শোনায়।'] },
   { q: ['Who sees my numbers?', 'আমার হিসাব কে দেখে?'], a: ['You, and the people you add. A lender sees only the passport you choose to share, until it expires or you cancel it.', 'আপনি, আর যাদের আপনি যোগ করেন। ব্যাংক দেখে শুধু আপনার দেওয়া পাসপোর্টটুকু, মেয়াদ শেষ হওয়া বা বাতিল করা পর্যন্ত।'] },
   { q: ['Is this the finished app?', 'এটাই কি পুরো অ্যাপ?'], a: ['It is a working prototype with a made-up shop. You can try every screen; nothing you tap is sent or stored.', 'এটা একটা বানানো দোকানের নমুনা হিসাব দিয়ে চলা প্রোটোটাইপ। সব পাতা চালিয়ে দেখতে পারেন; কিছুই কোথাও যায় না, জমাও হয় না।'] },
@@ -261,10 +262,11 @@ export function LandingMore() {
           <div className="lt-cta">
             <a className="btn primary" href="#/app/today">{bn ? 'অ্যাপ খুলুন' : 'Open the app'} <Icon name="arrow" size={18} /></a>
             <a className="btn ghost" href="#/app/today/tour">{bn ? '১ মিনিটের ট্যুর' : 'Take the 1-minute tour'}</a>
+            <GetAppButton />
           </div>
         </div>
         <footer className="end-foot">
-          <span><Logo size={22} /> © 2026 Forecash · {bn ? 'ওপেন সোর্স (MIT)' : 'Open source (MIT)'}</span>
+          <span><Logo size={22} /> © {digits(2026, lang)} Forecash · {bn ? 'ওপেন সোর্স (MIT)' : 'Open source (MIT)'}</span>
           <span>{bn ? 'নমুনা তথ্য · প্রোটোটাইপ' : 'Sample data · prototype'}</span>
         </footer>
       </section>

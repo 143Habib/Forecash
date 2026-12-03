@@ -1,18 +1,16 @@
-// The landing world: cash as a river of light, seen over the sample shop's next 30 days, then the same light
-// regrouping into the shapes that carry the rest of the page.
+// The landing world: cash as a river of light, seen over the sample shop's next 30 days. Then the river leaves the
+// ground and becomes the ribbon that carries the rest of the page (forms.ts).
 // The river's height IS the cash forecast (one day = DAY units); the safe limit is ground zero.
 // Everything is built from code: no models, no image files, no network.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { bangladesh, cloud, disc, landscape, solidFrom, sphere } from './forms';
+import { createForms } from './forms';
 
 const DAY = 12;
 const GATE_DAY = 21.5;
@@ -52,7 +50,11 @@ function fit(g: CanvasRenderingContext2D, s: string, size: number, max: number, 
   do { g.font = `${weight} ${px}px ${FONT}`; px -= 4; } while (g.measureText(s).width > max && px > 14);
 }
 
-export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
+/** Let the browser answer a tap or a scroll between two pieces of work. */
+const breathe = () => new Promise<void>((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => ok(); c.port2.postMessage(0); });
+
+/** Built in small steps. Resolves once the first picture is on the canvas; `gone` stops the work if the page has moved on. */
+export async function createWorld(canvas: HTMLCanvasElement, o: WorldOpts, gone: () => boolean): Promise<World | null> {
   const small = Math.min(window.innerWidth, window.innerHeight) < 620 || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: small, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -65,9 +67,15 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   const trash: { dispose: () => void }[] = [];
   const keep = <T extends { dispose: () => void }>(x: T): T => { trash.push(x); return x; };
   {
-    const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
-    scene.environment = keep(pm.fromScene(room, 0.04)).texture; scene.environmentIntensity = 0.42; pm.dispose(); room.dispose();
+    // a photographer's studio: dark room, a few long soft lights, so metal and glass get clean highlights
+    const room = new THREE.Scene(), box = new THREE.PlaneGeometry(1, 1);
+    room.add(new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), new THREE.MeshBasicMaterial({ color: '#04110c', side: THREE.BackSide })));
+    const lamp = (hex: string, k: number, w: number, h: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide })); m.scale.set(w, h, 1); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
+    lamp('#f4fffa', 9, 22, 7, 0, 20, 6); lamp('#c9ffe6', 7, 5, 24, -20, 4, 8); lamp('#ffd9ae', 5, 4, 20, 20, 2, 6); lamp('#1f6b4c', 1, 30, 6, 0, -16, 10); lamp('#e9fff6', 3, 3, 16, 9, 6, 20); lamp('#eafff6', 0.75, 26, 13, -7, 9, 24); lamp('#ffe9d2', 0.5, 14, 22, 18, -4, 22); lamp('#8fd9b8', 1.3, 26, 8, 0, 6, -22);
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = keep(pm.fromScene(room, 0.035)).texture; scene.environmentIntensity = 0.62; pm.dispose();
+    room.traverse((m) => { if (m instanceof THREE.Mesh) { (m.geometry as THREE.BufferGeometry).dispose(); (m.material as THREE.Material).dispose(); } });
   }
+  await breathe(); if (gone()) { renderer.dispose(); return null; }
   const walk = new THREE.Group(); scene.add(walk); // everything on the ground; hidden once we leave it
 
   /* ---------- Cash as height ---------- */
@@ -78,12 +86,6 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   };
   const roadY = (d: number) => yOf(at(o.cash, d));
   const bridgeY = (d: number) => yOf(at(o.plan, d));
-  const hTex = (() => {
-    const n = 1024, a = new Uint16Array(n * 4), h = THREE.DataUtils.toHalfFloat;
-    for (let i = 0; i < n; i++) { const d = -3 + (i / (n - 1)) * 52; a[i * 4] = h(roadY(d)); a[i * 4 + 1] = h(bridgeY(d)); a[i * 4 + 3] = h(1); }
-    const t = keep(new THREE.DataTexture(a, n, 1, THREE.RGBAFormat, THREE.HalfFloatType)); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
-  })();
-
   const shared = { uTime: { value: 0 }, uFog: { value: fog.color }, uDen: { value: fog.density }, uPx: { value: 1 } };
   const FOG = /* glsl */`float fd=length(vView); float ff=1.-exp(-uDen*uDen*fd*fd); col=mix(col,uFog,ff);`;
 
@@ -95,10 +97,12 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     const base = mix(2.1, 7, smooth(-250, -300, z));
     const hills = smooth(26, 92, ax) * (13 + n * 2.6) + smooth(8, 26, ax) * n * 0.2;
     const cut = canyon(z) * (1 - smooth(13 + n, 30 + n * 2, ax));
-    return base + hills - cut * (24 + n * 0.6);
+    // never let the land rise over the water
+    const bed = z < -60 ? bridgeY(-z / DAY) : roadY(-z / DAY), h = base + hills - cut * (24 + n * 0.6);
+    return mix(Math.min(h, bed - 0.7), h, smooth(7, 13, ax));
   };
   {
-    const g = keep(new THREE.PlaneGeometry(260, 660, small ? 84 : 150, small ? 210 : 360));
+    const g = keep(new THREE.PlaneGeometry(260, 660, small ? 64 : 130, small ? 160 : 300));
     g.rotateX(-Math.PI / 2); g.translate(0, 0, -260);
     const p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) p.setY(i, groundY(p.getX(i), p.getZ(i)));
@@ -110,12 +114,11 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
         void main(){
           float n=fbm(vP.xz*.085)*1.7+fbm(vP.xz*.31)*.35; float h=vP.y+n;
           float low=smoothstep(.4,-7.,vP.y); vec3 hue=mix(uA,uR,low);
-          float fine=iso(h*1.25,1.15), bold=iso(h*.25,1.5);
+          float bold=iso(h*.25,1.6);
           float spill=exp(-abs(vP.x)*.17)*(1.-low*.5);
           float wet=smoothstep(.5,.62,fbm(vP.xz*vec2(.16,.05)+4.)); vec3 V=normalize(vView); float gl=pow(1.-abs(V.y),5.);
           vec3 col=vec3(.0032,.0056,.005)+hue*(.002+.012*spill*(.35+wet))+vec3(.05,.085,.07)*gl*wet*.28*(1.-low);
-          col+=hue*fine*(.022+.07*spill+.05*low)+mix(hue,vec3(1.),.3)*bold*(.045+.07*low);
-          vec2 gc=floor(vP.xz*2.2), gf=fract(vP.xz*2.2)-.5; float sp=step(.975,hh(gc))*exp(-dot(gf,gf)*90.)*(.4+.6*sin(uTime*1.2+hh(gc+3.)*40.)); col+=mix(uA,vec3(1.),.6)*max(sp,0.)*.4*(1.-smoothstep(14.,60.,length(vView)));
+          col+=hue*bold*(.012+.05*spill+.07*low)+hue*spill*spill*.035;
           ${FOG} gl_FragColor=vec4(col,1.);${OUT}}`,
     }))));
   }
@@ -137,7 +140,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   })));
   scene.add(sky);
   {
-    const n = small ? 700 : 1600, p = new Float32Array(n * 3), s = new Float32Array(n);
+    const n = small ? 160 : 320, p = new Float32Array(n * 3), s = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = rand(i) * 6.283, y = 0.03 + rand(i + 77) * 0.95, r = Math.sqrt(1 - y * y); p.set([Math.cos(a) * r * 960, y * 960, Math.sin(a) * r * 960], i * 3); s[i] = rand(i + 5); }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
     const m = new THREE.Points(g, keep(new THREE.ShaderMaterial({
@@ -149,8 +152,8 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   }
 
   /* ---------- The river of cash, and the second river the plan opens ---------- */
-  type River = { body: THREE.Mesh; pts: THREE.Points; u: Record<string, { value: number }> };
-  function river(plan: 0 | 1, d0: number, d1: number, count: number): River {
+  type River = { body: THREE.Mesh; u: Record<string, { value: number }> };
+  function river(plan: 0 | 1, d0: number, d1: number): River {
     const step = 0.1, n = Math.round((d1 - d0) / step), pos: number[] = [], uv: number[] = [], idx: number[] = [], half = 5.4, fn = plan ? bridgeY : roadY;
     for (let i = 0; i <= n; i++) {
       const d = d0 + i * step, y = fn(d);
@@ -159,8 +162,8 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     }
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const own = { uShow: { value: d0 }, uDim: { value: 1 }, uCam: { value: 0 } };
-    const u = { ...shared, ...own, uA: { value: C.green }, uR: { value: C.ember }, uW: { value: C.pale }, uH: { value: hTex }, uPlan: { value: plan }, uFrom: { value: d0 }, uTo: { value: d1 } };
+    const own = { uShow: { value: d0 }, uDim: { value: 1 } };
+    const u = { ...shared, ...own, uA: { value: C.green }, uR: { value: C.ember }, uW: { value: C.pale } };
     const body = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({
       uniforms: u, transparent: true, side: THREE.DoubleSide, depthWrite: false,
       vertexShader: /* glsl */`varying vec2 vU; varying vec3 vView; varying float vY; void main(){ vU=uv; vY=position.y; vec4 mv=modelViewMatrix*vec4(position,1.); vView=mv.xyz; gl_Position=projectionMatrix*mv; }`,
@@ -169,35 +172,18 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
           float ax=abs(vU.x); vec3 hue=mix(uA,uR,smoothstep(.4,-2.2,vY));
           float w=fbm(vec2(vU.x*2.4,vU.y*.7-uTime*.1));
           float a=fbm(vec2(vU.x*4.6+w*3.,vU.y*.8-uTime*.3)), b=fbm(vec2(vU.x*13.-w*4.,vU.y*1.3-uTime*.55));
-          float f1=pow(1.-abs(2.*a-1.),10.), f2=pow(1.-abs(2.*b-1.),16.);
+          float f1=pow(1.-abs(2.*a-1.),8.), f2=pow(1.-abs(2.*b-1.),14.);
           float shore=pow(1.-smoothstep(.2,1.,ax),1.25);
           float head=exp(-2.2*max(0.,uShow-vU.y));
           vec3 col=hue*(.035+.1*shore)+mix(hue,uW,.35)*f1*.5*shore+mix(hue,uW,.6)*f2*.5*shore+uW*head*.7*shore;
           float near=smoothstep(3.,11.,length(vView));
           ${FOG} gl_FragColor=vec4(col*uDim,(shore*.82+f1*.2*shore)*near);${OUT}}`,
     })));
-    const s = new Float32Array(count * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random();
-    const pg = keep(new THREE.BufferGeometry()); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); pg.setAttribute('aS', new THREE.BufferAttribute(s, 4));
-    const pts = new THREE.Points(pg, keep(new THREE.ShaderMaterial({
-      uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      // the points live in a window that travels with the camera, so the river is equally rich everywhere
-      vertexShader: /* glsl */`attribute vec4 aS; uniform sampler2D uH; uniform float uCam,uShow,uFrom,uTo,uPlan,uTime,uPx,uDen; uniform vec3 uA,uR,uW; varying vec3 vC;
-        float H(float d){ vec4 h=texture2D(uH,vec2((d+3.)/52.,.5)); return mix(h.r,h.g,uPlan); }
-        void main(){ const float SP=15.; float w=uCam-1.6; float d=w+mod(aS.x*SP+uTime*(.1+.26*aS.w)-w,SP);
-          float lane=aS.y+aS.z-1.; float y=H(d), fall=abs(H(d+.2)-H(d-.2));
-          vec3 p=vec3(lane*5.6+sin(d*1.9+aS.w*31.+uTime*.5)*.35, y+.06+pow(aS.w,7.)*2.4+fall*.16*aS.z*aS.w*(1.+sin(uTime*2.+aS.x*90.)), -d*12.);
-          vec4 mv=modelViewMatrix*vec4(p,1.); float far=length(mv.xyz);
-          float a=smoothstep(w,w+1.,d)*(1.-smoothstep(w+SP*.62,w+SP,d))*step(uFrom,d)*step(d,min(uTo,uShow))*(1.-smoothstep(.55,1.,abs(lane)))*exp(-uDen*uDen*far*far)*smoothstep(1.5,7.,far);
-          vec3 hue=mix(uA,uR,smoothstep(.4,-2.2,y)); float hot=pow(aS.z,9.);
-          vC=mix(hue,uW,.25+.75*hot)*a*(.22+hot*1.5)*(.7+.3*sin(uTime*3.*aS.w+aS.x*50.));
-          gl_PointSize=uPx*clamp((26.+60.*hot)/far,1.1,9.); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `varying vec3 vC; uniform float uDim; ${DOT} void main(){ gl_FragColor=vec4(vC*dotA()*uDim,1.);${OUT}}`,
-    })));
-    pts.frustumCulled = false; body.renderOrder = 1; pts.renderOrder = 2; walk.add(body, pts);
-    return { body, pts, u: own };
+    body.renderOrder = 1; walk.add(body);
+    return { body, u: own };
   }
-  const road = river(0, -2, 22.4, small ? 9000 : 26000);
-  const bridge = river(1, 5, 46, small ? 9000 : 26000);
+  const road = river(0, -2, 22.4);
+  const bridge = river(1, 5, 46);
 
   /* The safe limit: a thin red sheet you must not sink below */
   const resU = { ...shared, uR: { value: C.ember }, uO: { value: 0 } };
@@ -218,7 +204,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   const keyLight = new THREE.DirectionalLight(0xf2fff8, 0.4); keyLight.position.set(-18, 30, 22); scene.add(keyLight);
   const shopLight = new THREE.PointLight(0xffc98a, 60, 26, 1.1); shopLight.position.set(9.2, 6.5, -8.6); walk.add(shopLight);
 
-  /* ---------- The shop: dark glass, with its surface written in points of light ---------- */
+  /* ---------- The shop: a small lit room in a dark street ---------- */
   const tint = (g: THREE.BufferGeometry, hex: string) => {
     const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
@@ -230,7 +216,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   function stall(rich: boolean) {
     const p: THREE.BufferGeometry[] = [
       box(7, 0.35, 5.4, 0, 0.18, 0, '#6f8f82'), box(7, 5, 0.16, 0, 2.7, -2.4, '#3d5a4e'), box(0.16, 5, 4.8, -3.4, 2.7, 0, '#48685b'), box(0.16, 5, 4.8, 3.4, 2.7, 0, '#48685b'),
-      box(7.5, 0.18, 5.5, 0, 5.3, -0.05, '#86a99b'), box(5.2, 1.15, 0.9, 0, 0.95, 1.6, '#7c9f90'), box(5.5, 0.08, 1.1, 0, 1.56, 1.6, '#f3fff9'),
+      box(7.5, 0.18, 5.5, 0, 5.3, -0.05, '#42574e'), box(5.2, 1.15, 0.9, 0, 0.95, 1.6, '#7c9f90'), box(5.5, 0.08, 1.1, 0, 1.56, 1.6, '#f3fff9'),
     ];
     for (let i = 0; i < 14; i++) p.push(box(0.5, 0.05, 2.5, -3.28 + i * 0.505, 4.66, 3.35, i % 2 ? '#e9fff5' : '#1c8f60', 0.36));
     if (rich) {
@@ -245,34 +231,24 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     const g = keep(mergeGeometries(p.map((x) => (x.index ? x.toNonIndexed() : x)))!); p.forEach((x) => x.dispose());
     return g;
   }
-  const glassy = keep(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#26332d', roughness: 0.42, metalness: 0.35, transparent: true }));
-  /** Sprinkle points over a solid; returned in the solid's own space. */
-  function sprinkle(g: THREE.BufferGeometry, n: number) {
-    const s = new MeshSurfaceSampler(new THREE.Mesh(g)).build(), p = new Float32Array(n * 3), c = new Float32Array(n * 3), v = new THREE.Vector3(), nn = new THREE.Vector3(), cc = new THREE.Color();
-    for (let i = 0; i < n; i++) { s.sample(v, nn, cc); p.set([v.x + nn.x * 0.012, v.y + nn.y * 0.012, v.z + nn.z * 0.012], i * 3); c.set([cc.r, cc.g, cc.b], i * 3); }
-    return { p, c };
-  }
-  const formU = { uForm: { value: 0 } };
-  const etched = keep(new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, ...formU },
-    vertexShader: /* glsl */`attribute vec3 aC; attribute float aS; uniform float uTime,uPx,uDen,uForm; varying vec3 vC;
-      void main(){ float k=clamp(uForm*1.7-aS*.7,0.,1.); k=1.-pow(1.-k,4.); vec3 q=position; float a0=aS*91.;
-        vec3 from=q+vec3(cos(a0)*9.,4.+9.*fract(aS*37.),sin(a0)*9.); vec4 mv=modelViewMatrix*vec4(mix(from,q,k),1.); float far=length(mv.xyz);
-        float scan=exp(-pow((q.y-mod(uTime*1.1,11.)+2.)*1.6,2.)); float tw=.75+.25*sin(uTime*2.*fract(aS*13.)+aS*70.);
-        vC=mix(aC,vec3(.75,1.,.9),.2)*(.5+1.1*scan+.9*step(.98,fract(aS*57.)))*tw*exp(-uDen*uDen*far*far)*(.25+.75*k);
-        gl_PointSize=uPx*clamp(38./far,1.05,5.); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying vec3 vC; ${DOT} void main(){ gl_FragColor=vec4(vC*dotA(),1.);${OUT}}`,
+  const glassy = keep(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#59675f', roughness: 0.4, metalness: 0.25, envMapIntensity: 0.5 }));
+  const lampMat = keep(new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: shared,
+    vertexShader: `varying vec2 vU; varying float vF; void main(){ vU=uv;
+      #ifdef USE_INSTANCING
+      vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
+      #else
+      vec4 mv=modelViewMatrix*vec4(position,1.);
+      #endif
+      vF=length(mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform float uDen; varying vec2 vU; varying float vF; void main(){ vec2 p=(vU-vec2(.5,.82))*vec2(1.7,1.15); float a=exp(-dot(p,p)*3.4)*smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)*smoothstep(0.,.25,vU.y); gl_FragColor=vec4(vec3(1.,.66,.32)*a*.62*exp(-uDen*uDen*vF*vF),1.);${OUT}}`,
   }));
-  const pointsOf = (p: Float32Array, c: Float32Array) => {
-    const g = keep(new THREE.BufferGeometry()), n = p.length / 3, s = new Float32Array(n); for (let i = 0; i < n; i++) s[i] = Math.random();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.BufferAttribute(c, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
-    const m = new THREE.Points(g, etched); m.frustumCulled = false; m.renderOrder = 3; return m;
-  };
-  const edgeMat = keep(new THREE.LineBasicMaterial({ color: '#9fffd2', transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const lampGeo = keep(new THREE.PlaneGeometry(6.6, 4.4)); lampGeo.translate(0, 2.9, -1.25);
+  const edgeMat = keep(new THREE.LineBasicMaterial({ color: '#b9ffdf', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
   const hero = new THREE.Group();
   {
-    const g = stall(true), { p, c } = sprinkle(g, small ? 11000 : 30000);
-    hero.add(new THREE.Mesh(g, glassy), pointsOf(p, c), new THREE.LineSegments(keep(new THREE.EdgesGeometry(g, 30)), edgeMat));
+    const g = stall(true);
+    hero.add(new THREE.Mesh(g, glassy), new THREE.Mesh(lampGeo, lampMat), new THREE.LineSegments(keep(new THREE.EdgesGeometry(g, 30)), edgeMat));
     const t = keep(tex(1400, 260, (x) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(255,206,140,.55)'; x.shadowBlur = 20; x.fillStyle = '#f0dcb8'; fit(x, o.text.shop, 150, 1240, 600); x.fillText(o.text.shop, 700, 140);  }));
     const sign = new THREE.Mesh(keep(new THREE.PlaneGeometry(6.9, 1.28)), keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }))); sign.position.set(0, 6.28, 2.42); sign.renderOrder = 4; hero.add(sign);
   }
@@ -281,13 +257,14 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     const g = stall(false), spots: [number, number, number][] = [];
     for (let i = 0; i < 2; i++) { spots.push([-17 - rand(i) * 3, -40 - i * 11, Math.PI / 2 - 0.3 + rand(i + 9) * 0.3]); spots.push([13 + rand(i + 3) * 2, -27 - i * 10, -Math.PI / 2 + rand(i + 6) * 0.3]); }
     for (let i = 0; i < 12; i++) for (const s of [-1, 1]) spots.push([s * (12.5 + rand(i * 3 + s) * 2.5), -298 - i * 11.5 - rand(i) * 3, -s * Math.PI / 2 + (rand(i + s) - 0.5) * 0.3]);
-    const im = new THREE.InstancedMesh(g, glassy, spots.length), q = new THREE.Object3D(), per = small ? 500 : 1500, src = sprinkle(g, per), P = new Float32Array(per * spots.length * 3), K = new Float32Array(per * spots.length * 3), v = new THREE.Vector3();
+    const im = new THREE.InstancedMesh(g, glassy, spots.length), lamps = new THREE.InstancedMesh(lampGeo, lampMat, spots.length), q = new THREE.Object3D();
     spots.forEach(([x, z, r], i) => {
-      q.position.set(x, groundY(x, z) - 0.2, z); q.rotation.set(0, r, 0); q.scale.setScalar(0.95 + rand(i) * 0.25); q.updateMatrix(); im.setMatrixAt(i, q.matrix);
-      for (let j = 0; j < per; j++) { v.fromArray(src.p, j * 3).applyMatrix4(q.matrix).toArray(P, (i * per + j) * 3); K.set(src.c.subarray(j * 3, j * 3 + 3), (i * per + j) * 3); }
+      q.position.set(x, groundY(x, z) - 0.2, z); q.rotation.set(0, r, 0); q.scale.setScalar(0.95 + rand(i) * 0.25); q.updateMatrix(); im.setMatrixAt(i, q.matrix); lamps.setMatrixAt(i, q.matrix);
     });
-    im.frustumCulled = false; keep(im); walk.add(im, pointsOf(P, K));
+    im.frustumCulled = lamps.frustumCulled = false; keep(im); keep(lamps); walk.add(im, lamps);
   }
+
+  await breathe(); if (gone()) { renderer.dispose(); return null; }
 
   /* The town: dark towers, small honest windows. The far one wakes up at the end */
   const townU = { ...shared, uWake: { value: 0 } };
@@ -329,7 +306,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
       if (!srgb) t.colorSpace = THREE.NoColorSpace;
       return t;
     };
-    const glyph = (g: CanvasRenderingContext2D, up: string) => { g.fillStyle = up; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 300px ${FONT}`; const m = g.measureText('৳'); g.fillText('৳', 256, 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
+    const glyph = (g: CanvasRenderingContext2D, up: string) => { g.fillStyle = up; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 300px "Anek Mini", ${FONT}`; const m = g.measureText('৳'); g.fillText('৳', 256, 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
     const bump = emboss(glyph, '#fff', '#555', false), map = emboss(glyph, '#fff3d4', '#b59a62', true);
     const face = keep(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 5, metalness: 1, roughness: 0.3, envMapIntensity: 2.1 }));
     const rim = keep(new THREE.MeshStandardMaterial({ color: '#d9bd80', metalness: 1, roughness: 0.2, envMapIntensity: 2.1 }));
@@ -339,6 +316,8 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     const g = keep(mergeGeometries([side, top, bot], true)!); side.dispose(); top.dispose(); bot.dispose(); rim.side = THREE.DoubleSide;
     const im = new THREE.InstancedMesh(g, [rim, face, face], COINS + FALL); im.frustumCulled = false; keep(im); walk.add(im); return im;
   })();
+
+  await breathe(); if (gone()) { renderer.dispose(); return null; }
 
   /* ---------- Records arriving: SMS, bill, voice, khata, as sheets of glass ---------- */
   const sheet = (draw: (g: CanvasRenderingContext2D) => void) => keep(tex(760, 440, (g) => {
@@ -405,49 +384,13 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   const qrMesh = new THREE.InstancedMesh(keep(new RoundedBoxGeometry(0.46, 0.46, 0.16, 2, 0.05)), keep(new THREE.MeshStandardMaterial({ color: '#eafff5', emissive: '#8dffcb', emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.5, envMapIntensity: 1.4 })), qr.length);
   qrMesh.frustumCulled = false; keep(qrMesh); gate.add(qrMesh);
 
-  /* ---------- Dust in the air ---------- */
-  {
-    const n = small ? 500 : 1500, p = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { p[i * 3] = (rand(i) - 0.5) * 110; p[i * 3 + 1] = -10 + rand(i + 999) * 52; p[i * 3 + 2] = 24 - rand(i + 333) * 480; }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    walk.add(new THREE.Points(g, keep(new THREE.PointsMaterial({ color: '#cfeee0', size: 0.07, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }))));
-  }
-
-  /* ---------- Act two: one cloud of light that becomes each idea in turn ---------- */
-  const F = new THREE.Vector3(0, 330, -700), N = small ? 12000 : 34000;
-  const formsU = { ...shared, uF: { value: 0 }, uA: { value: C.green }, uR: { value: C.ember }, uW: { value: C.pale }, uIn: { value: 0 }, uBig: { value: small ? 0.98 : 1 } };
-  const shapes = new THREE.Group(); shapes.position.copy(F); scene.add(shapes);
-  {
-    const g = keep(new THREE.BufferGeometry()), seed = new Float32Array(N * 2); for (let i = 0; i < N * 2; i++) seed[i] = Math.random();
-    const shield = (x: CanvasRenderingContext2D, s: number) => {
-      const p = (a: number, b: number) => [a * s, b * s] as const; x.beginPath(); x.moveTo(...p(0.5, 0.05)); x.bezierCurveTo(...p(0.62, 0.14), ...p(0.78, 0.18), ...p(0.88, 0.19)); x.bezierCurveTo(...p(0.89, 0.55), ...p(0.76, 0.82), ...p(0.5, 0.95)); x.bezierCurveTo(...p(0.24, 0.82), ...p(0.11, 0.55), ...p(0.12, 0.19)); x.bezierCurveTo(...p(0.22, 0.18), ...p(0.38, 0.14), ...p(0.5, 0.05)); x.fill();
-      x.globalCompositeOperation = 'destination-out'; x.lineWidth = s * 0.07; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(...p(0.34, 0.5)); x.lineTo(...p(0.46, 0.62)); x.lineTo(...p(0.67, 0.38)); x.stroke(); x.globalCompositeOperation = 'source-over';
-    };
-    const glyph = (ch: string, px: number) => (x: CanvasRenderingContext2D, s: number) => { x.font = `700 ${s * px}px ${FONT}`; x.textAlign = 'center'; const m = x.measureText(ch); x.fillText(ch, s / 2, s / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
-    const list = [cloud(N), bangladesh(N), landscape(N, o.cash, o.reserve), disc(N), solidFrom(N, 46, 2.4, glyph('%', 0.86)), sphere(N), solidFrom(N, 42, 2.6, shield), solidFrom(N, 38, 2.4, glyph('৳', 0.92), 26)];
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('aS', new THREE.BufferAttribute(seed, 2));
-    list.forEach((a, i) => g.setAttribute(`f${i}`, new THREE.BufferAttribute(a, 4)));
-    const pts = new THREE.Points(g, keep(new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: formsU,
-      vertexShader: /* glsl */`attribute vec2 aS; attribute vec4 f0,f1,f2,f3,f4,f5,f6,f7; uniform float uTime,uPx,uF,uIn,uBig; uniform vec3 uA,uR,uW; varying vec3 vC;
-        vec3 spin(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x); }
-        float w(float i,float f){ return max(0.,1.-abs(f-i)); }
-        void main(){ float i=floor(uF), k=clamp((uF-i)*1.55-aS.x*.55,0.,1.); k=k*k*k*(k*(k*6.-15.)+10.); float f=i+k;
-          vec4 p=f0*w(0.,f)+f1*w(1.,f)+f2*w(2.,f)+vec4(spin(f3.xyz,uTime*.07*(1.+aS.y*.3)),f3.w)*w(3.,f)+f4*w(4.,f)+vec4(spin(f5.xyz,uTime*.09),f5.w)*w(5.,f)+f6*w(6.,f)+f7*w(7.,f);
-          float mid=sin(k*3.14159); float a=aS.y*6.283+uTime*.3;
-          p.xyz+=vec3(cos(a),sin(a*1.3),sin(a))*(mid*(5.+9.*aS.x)+.1); p.xyz=mix(p.xyz,spin(p.xyz,mid*.9),mid);
-          vec4 mv=modelViewMatrix*vec4(p.xyz,1.); float far=length(mv.xyz);
-          vec3 c=mix(uA*.55,uW,clamp(p.w,0.,1.)); c=mix(c,uR,smoothstep(1.2,1.9,p.w)); float hot=step(.988,aS.x);
-          vC=c*(.62+.95*clamp(p.w,0.,1.)+hot*2.4)*(.7+.3*sin(uTime*(1.+2.*aS.y)+aS.x*80.))*uIn*smoothstep(4.,20.,far);
-          gl_PointSize=uPx*uBig*clamp((96.+90.*hot+60.*clamp(p.w,0.,1.))/far,1.,8.); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `varying vec3 vC; ${DOT} void main(){ gl_FragColor=vec4(vC*dotA(),1.);${OUT}}`,
-    })));
-    pts.frustumCulled = false; shapes.add(pts);
-  }
+  /* ---------- Act two: the ribbon and what hangs on it. Built later, in the background ---------- */
+  const F = new THREE.Vector3(0, 330, -700);
+  const forms = createForms({ scene, small, cash: o.cash, reserve: o.reserve, time: shared.uTime, keep, breathe: async () => { await breathe(); if (gone() || dead) throw new Error('gone'); }, warm: (x) => warm(x) }, F);
 
   /* ---------- Camera route: passes through every key without stopping at any ---------- */
   type Key = { t: number; p: number[]; l: number[]; side: number; day: number };
-  const fk = (t: number, dx: number, dy: number, dz: number, side: number, lift = 0): Key => ({ t, p: [F.x + dx, F.y + dy - lift, F.z + dz], l: [F.x, F.y - lift, F.z], side, day: 28 }); // lift raises the shape on screen
+  const fk = (t: number, dx: number, dy: number, dz: number, side: number, lift = 0): Key => { const c = forms.centre(Math.min(13, Math.round(t))); return { t, p: [c.x + dx, c.y + dy - lift, c.z + dz], l: [c.x, c.y - lift, c.z], side, day: 28 }; }; // lift raises the shape on screen
   const K: Key[] = [
     { t: 0, p: [-5, 7.6, 12.4], l: [6.6, 5.2, -13], side: 1, day: 0 },
     { t: 1, p: [-1.4, 10.4, -6], l: [0.6, 3.2, -58], side: 0.8, day: 1.6 },
@@ -460,7 +403,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     { t: 4.5, p: [-1, 11.4, -206], l: [0, 12, -250], side: 0, day: 20 },
     { t: 5, p: [0, 12.6, -222], l: [0, 13, -258], side: -1, day: 22 },
     { t: 5.55, p: [0, 12.8, -266], l: [0, 13, -320], side: 0, day: 24 },
-    { t: 6, p: [0, 21, -300], l: [0, 17, -420], side: 0, day: 25 },
+    { t: 6, p: [0, 14.2, -298], l: [0, 17.5, -420], side: 0, day: 25 },
     { t: 6.45, p: [0, 78, -390], l: [0, 150, -640], side: 0.2, day: 28 },
     fk(7, -13, 7, 64, 1), fk(8, 0, 13, 66, 0), fk(9, 8, 19, 64, 1.75), fk(10, -15, 4, 62, 1), fk(11, 9, 5, 76, 0, 4), fk(12, 15, 3, 62, -1), fk(13, 0, 2, 66, 0, 9), fk(13.4, 0, 1, 62, 0, 9),
   ];
@@ -485,21 +428,18 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   const topN = col('#010303'), topD = col('#04140f'), horN = col('#05241a'), horR = col('#3a0d08'), horD = col('#2a2a22'), horS = col('#021410');
   q.rotation.order = 'YXZ';
   function stage(t: number, time: number) {
-    shared.uTime.value = time; formU.uForm.value = o.reduced ? 1 : clamp(time / 3.2);
+    shared.uTime.value = time;
     const up = smooth(6.3, 6.95, t);
-    walk.visible = up < 0.999; shapes.visible = t > 6.08;
+    walk.visible = up < 0.999;
     const red = smooth(1.5, 2.1, t) * (1 - smooth(2.6, 3.1, t)), deep = smooth(2.1, 2.45, t) * (1 - smooth(2.6, 2.9, t)), light = smooth(5.3, 6.05, t) * (1 - up);
     fog.color.copy(tmp.copy(night).lerp(blood, red).lerp(dawn, light).lerp(space, up)); fog.density = mix(mix(0.0105, 0.016, deep), 0.0056, smooth(5.3, 6.05, t)); shared.uDen.value = fog.density;
     skyU.uTop.value.copy(topN).lerp(topD, light).lerp(space, up); skyU.uHor.value.copy(horN).lerp(horR, red).lerp(horD, light).lerp(horS, up);
     skyU.uAur.value = mix(0.62, 0.1, Math.max(red, light)) + up * 0.1; skyU.uSun.value = smooth(5.3, 6.05, t) * (1 - smooth(6.15, 6.75, t)); townU.uWake.value = smooth(5.4, 6.3, t);
-    formsU.uIn.value = smooth(6.1, 6.6, t); formsU.uF.value = clamp(t - 6 < 0.45 ? 0 : t < 7 ? (t - 6.45) / 0.55 : mix(t - 6, Math.floor(t - 6) + smooth(0.22, 0.84, (t - 6) % 1), 0.92), 0, 7);
-    shapes.rotation.y = Math.sin(time * 0.17) * 0.13; shapes.rotation.x = Math.sin(time * 0.13) * 0.03;
+    forms.stage(t, time, W / H < 0.95);
     if (!walk.visible) return;
 
-    const cam = -camera.position.z / DAY;
-    road.u.uCam.value = bridge.u.uCam.value = cam;
-    road.u.uShow.value = mix(o.reduced ? 3.2 : 3.2 * smooth(0.2, 3, time), 23, smooth(0.15, 1.4, t)); road.u.uDim.value = 1 - 0.6 * smooth(3, 3.8, t);
-    bridge.u.uShow.value = mix(5, 46, smooth(2.5, 4, t)); bridge.body.visible = bridge.pts.visible = t > 2.45; road.pts.visible = t < 5;
+    road.u.uShow.value = mix(3.2, 23, smooth(0.15, 1.4, t)); road.u.uDim.value = 1 - 0.6 * smooth(3, 3.8, t);
+    bridge.u.uShow.value = mix(5, 46, smooth(2.5, 4, t)); bridge.body.visible = t > 2.45;
     resU.uO.value = smooth(1.35, 1.9, t) * (1 - 0.55 * smooth(2.8, 3.3, t)) * (1 - smooth(3.7, 4.3, t));
     hoops.forEach((g, i) => { const k = smooth(2.55 + i * 0.14, 2.98 + i * 0.14, t); g.visible = k > 0.001; g.scale.setScalar(0.7 + 0.3 * k); g.position.y = g.userData.y - (1 - k) * 14; g.rotation.y = (1 - k) * 1.2; });
 
@@ -535,8 +475,7 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
       m.position.set(mix(s * 12, s * 0.6, e), mix(groundY(12, -d * DAY) + 4.4, roadY(d) + 0.2, e) + Math.sin(u * Math.PI) * 4.4, -d * DAY - e * 8);
       m.rotation.set(-e * 0.75, s * (1 - e) * 0.55, s * (1 - e) * 0.06); m.scale.setScalar(mix(1.1, 0.12, Math.pow(u, 6)) * smooth(0, 0.1, u) * fly);
     });
-    glassy.opacity = smooth(0.15, 0.8, formU.uForm.value); edgeMat.opacity = 0.2 * smooth(0.5, 1, formU.uForm.value);
-    shopLight.intensity = (60 + Math.sin(time * 1.3) * 2.5) * smooth(0.5, 1, formU.uForm.value);
+    shopLight.intensity = 60 + Math.sin(time * 1.3) * 2.5;
   }
 
   /* ---------- Drawing ---------- */
@@ -559,9 +498,9 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer?.setPixelRatio(dpr); composer?.setSize(W, H);
     shared.uPx.value = dpr * clamp(H / 900, 0.8, 1.3);
     camera.aspect = W / H; camera.fov = W / H < 0.8 ? 68 : W / H < 1.2 ? 60 : 50;
-    draw(0);
+    if (up) draw(0);
   };
-  let target = 0, cur = 0, vel = 0, raf = 0, last = 0, visible = true, dead = false, px = 0, py = 0, mx = 0, my = 0, slow = 0, time = o.reduced ? 5 : 0;
+  let up = false, target = 0, cur = 0, vel = 0, raf = 0, last = 0, visible = true, dead = false, px = 0, py = 0, mx = 0, my = 0, slow = 0, time = 5;
   function draw(dt: number) {
     if (dead) return;
     if (o.reduced) cur = Math.round(target);
@@ -600,15 +539,25 @@ export function createWorld(canvas: HTMLCanvasElement, o: WorldOpts): World {
   const wake = () => { if (dead) return; if (o.reduced) { draw(0); return; } if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mx = e.clientX / window.innerWidth - 0.5; my = e.clientY / window.innerHeight - 0.5; };
   window.addEventListener('pointermove', onMove, { passive: true }); document.addEventListener('visibilitychange', wake);
-  resize(); wake();
+  function dispose() {
+    dead = true; cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); document.removeEventListener('visibilitychange', wake);
+    trash.forEach((x) => x.dispose()); composer?.dispose(); bloom?.dispose(); grade.dispose(); renderer.dispose();
+  }
+  /** Compile an object's shaders off to the side, for the buffer it will really be drawn into, so nothing stalls mid-scroll. */
+  async function warm(x: THREE.Object3D) {
+    const was = renderer.getRenderTarget(); if (composer) renderer.setRenderTarget(composer.readBuffer);
+    const p = renderer.compileAsync(x, camera, scene); renderer.setRenderTarget(was);
+    await p;
+  }
+  resize();
+  await warm(scene); if (gone()) { dispose(); return null; }
+  up = true; draw(0); wake();
+  void forms.build().catch(() => {}).then(() => { if (!dead && o.reduced) draw(0); });
   if (import.meta.env.DEV) (window as unknown as { __snap?: (t?: number, at?: number) => HTMLCanvasElement }).__snap = (t = target, at = 9) => { target = cur = t; vel = 0; time = at; draw(0); draw(0); return canvas; };
 
   return {
     setT: (t) => { target = clamp(t, 0, LAST); if (o.reduced) draw(0); },
     resize, setVisible: (v) => { visible = v; wake(); },
-    dispose: () => {
-      dead = true; cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); document.removeEventListener('visibilitychange', wake);
-      trash.forEach((x) => x.dispose()); composer?.dispose(); bloom?.dispose(); grade.dispose(); renderer.dispose();
-    },
+    dispose,
   };
 }

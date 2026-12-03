@@ -4,8 +4,8 @@ import { DayStrip, Stamp, type DayEvent } from '../components/Memo';
 import { DecisionDeck, Fold } from '../components/Simple';
 import { Action, Figure, List, Picto, Row, SectionHead, Seg, useWide } from '../components/Kit';
 import { startTour } from '../components/Tour';
-import { RESERVE, START_CASH, customers, dayDate, planA, realistic } from '../data';
-import { fmtDate, taka, useLang } from '../i18n';
+import { RESERVE, START_CASH, dayDate, planA, realistic } from '../data';
+import { digits, fmtDate, taka, useLang } from '../i18n';
 import { live, useLive } from '../live';
 import { speak } from '../speak';
 
@@ -51,18 +51,17 @@ export function Today() {
   const [span, setSpan] = useState<7 | 30>(30);
   const s = useLive();
   const { values, breach, lowest } = s;
-  const owed = [...customers.map((c) => c.due), ...s.dues.map((d) => d.amount)].reduce((a, b) => a + b, 0);
   const same = s.cash === START_CASH && !s.plan && breach === 6;
   const say = !same ? (breach < 0
-    ? { en: `You have ${s.cash.toLocaleString('en-IN')} taka today. Plan A is on. Cash stays above your safe limit for the next thirty days.`, bn: 'পরিকল্পনা চালু আছে। আগামী ত্রিশ দিন আপনার ক্যাশ নিরাপদ সীমার ওপরে থাকবে।' }
+    ? { en: `You have ${s.cash.toLocaleString('en-IN')} taka today. ${s.plan ? 'Plan A is on. ' : ''}Cash stays above your safe limit for the next thirty days.`, bn: s.plan ? 'পরিকল্পনা চালু আছে। আগামী ত্রিশ দিন আপনার ক্যাশ নিরাপদ সীমার ওপরে থাকবে।' : 'আগামী ত্রিশ দিন আপনার ক্যাশ নিরাপদ সীমার ওপরে থাকবে।' }
     : { en: `You have ${s.cash.toLocaleString('en-IN')} taka today. Cash falls below your safe limit on ${dayDate(breach).toDateString()}.`, bn: 'সাবধান। সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। সমাধান দেখুন বোতামে চাপুন।' }) : {
     en: `Good morning, Rahim. You have ${START_CASH.toLocaleString('en-IN')} taka today. On Friday the fourth of December, the fabric bill takes your cash below your safe limit. A rescue plan is ready.`,
     bn: 'শুভ সকাল, রহিম। আজ আপনার হাতে দেড় লাখ টাকা আছে। চার ডিসেম্বর শুক্রবার কাপড়ের বিলের কারণে ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। সমাধানের পরিকল্পনা তৈরি আছে।',
   };
   const day = (d: number) => fmtDate(dayDate(d), lang);
   const events: DayEvent[] = [
-    ...(s.plan ? planA : realistic).map((m) => { const x = PLAN_MOVES[m.label] ?? MOVES[m.day]; return { day: m.day, amount: m.amount, icon: x.icon, label: bn ? x.bn : x.en }; }),
-    ...s.extra.map((m) => ({ day: m.day, amount: m.amount, icon: 'shop', label: bn ? `নতুন মাল: ${s.items.find((i) => m.label.endsWith(i.en))?.bn ?? ''}` : m.label.replace('Stock: ', 'Stock: ') })),
+    ...s.ahead(s.plan ? planA : realistic).map((m) => { const x = PLAN_MOVES[m.label] ?? MOVES[m.day]; return { day: m.day, amount: m.amount, icon: x.icon, label: bn ? x.bn : x.en }; }),
+    ...s.extra.map((m) => ({ day: m.day, amount: m.amount, icon: 'shop', label: bn ? `নতুন মাল: ${s.items.find((i) => m.label.endsWith(i.en))?.bn ?? ''}` : m.label })),
   ];
   if (s.simple) {
     return (
@@ -145,13 +144,13 @@ export function Today() {
               <List plate={false} label={bn ? 'এই মাস' : 'This month'}>
                 <Row icon="arrow" tone="good" title={bn ? 'আয়' : 'Money in'} sub={bn ? 'অক্টোবরের চেয়ে ৮% বেশি' : '+8% on October'} value={taka(412_000, lang)} valueTone="good" />
                 <Row icon="send" title={bn ? 'খরচ' : 'Money out'} sub={bn ? 'খরচের ৬১% কাপড়' : 'Fabric is 61% of spending'} value={taka(386_450, lang)} />
-                <Row icon="users" title={bn ? 'গ্রাহকের বাকি' : 'Customers owe you'} sub={bn ? '১ জন দেরি করছেন' : '1 customer is overdue'} value={taka(owed, lang)} />
+                <Row icon="users" title={bn ? 'গ্রাহকের বাকি' : 'Customers owe you'} sub={s.late.length ? (bn ? `${digits(s.late.length, lang)} জন দেরি করছেন` : `${s.late.length} overdue`) : (bn ? 'কেউ দেরিতে নেই' : 'Nobody is late')} value={taka(s.owedAll, lang)} />
               </List>
               <List plate={false} label={bn ? 'সাম্প্রতিক হিসাব' : 'Latest records'}>
                 {s.entries.slice(0, 3).map((e) => <Row key={e.id} icon={e.icon} title={bn ? e.bn : e.en} sub={bn ? 'আজ' : 'Today'} value={`${e.amount < 0 ? '−' : '+'}${taka(Math.abs(e.amount), lang)}`} valueTone={e.amount < 0 ? 'plain' : 'good'} />)}
                 <Row icon="sms" title={bn ? 'রহিম · বিকাশ' : 'Rahim · bKash'} sub={<>{day(-3)} <Stamp kind="paid" /></>} value={`+${taka(12_000, lang)}`} valueTone="good" />
                 <Row icon="bolt" title={bn ? 'বিদ্যুৎ বিল' : 'Electricity bill'} sub={<>{day(-1)} <Stamp kind="due" /></>} value={`−${taka(1_850, lang)}`} />
-                <Row icon="shop" title={bn ? 'দোকান ভাড়া' : 'Shop rent'} sub={<>{day(-7)} <Stamp kind="paid" /></>} value={`−${taka(5_000, lang)}`} />
+                <Row icon="shop" title={bn ? 'দোকান ভাড়া' : 'Shop rent'} sub={<>{day(-5)} <Stamp kind="paid" /></>} value={`−${taka(5_000, lang)}`} />
               </List>
             </div>
             <Action tone="quiet" size="sm" icon="add" href="#/app/add">{bn ? 'হিসাব যোগ করুন' : 'Add a record'}</Action>

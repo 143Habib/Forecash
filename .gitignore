@@ -9,3 +9,7 @@ dist/
 .DS_Store
 Thumbs.db
 .impeccable/
+
+android/out/
+*.p12
+*.jks

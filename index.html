@@ -6,11 +6,10 @@
     <title>Forecash · See tomorrow's cash today</title>
     <meta name="description" content="Forecash shows small businesses in Bangladesh their cash for the next 30 days, in Bangla and by voice. Static prototype with sample data." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-512.png" />
     <meta name="theme-color" content="#020705" />
-    <script>try{var t=localStorage.getItem("fc-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Martian+Mono:wdth,wght@75..112.5,300..700&display=swap" rel="stylesheet" />
+    <script>try{var t=localStorage.getItem("fc-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}try{document.documentElement.lang=localStorage.getItem("fc-lang")==="bn"?"bn":"en"}catch(e){}/*EARLY*/</script>
   </head>
   <body>
     <div id="root"></div>

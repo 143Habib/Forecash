@@ -10,6 +10,7 @@ export const business = {
   nameBn: 'রহিম গার্মেন্টস',
   owner: 'Rahim',
   city: 'Cumilla',
+  cityBn: 'কুমিল্লা',
   kind: 'Garment supplier',
 };
 
@@ -102,8 +103,8 @@ export const plans = [
 
 // `dayOff` is an offset from TODAY, so dates render in the reader's language.
 export const drafts = [
-  { id: 1, kind: 'Paid', who: 'Shop rent', whoBn: 'দোকান ভাড়া', amount: 5_000, day: 'Sat 21 Nov', dayOff: -7, quote: 'Shombar dokan bhara 5000 taka dilam' },
-  { id: 2, kind: 'Paid', who: 'Transport', whoBn: 'যাতায়াত', amount: 300, day: 'Sat 21 Nov', dayOff: -7, quote: 'tarpor transport e 300' },
+  { id: 1, kind: 'Paid', who: 'Shop rent', whoBn: 'দোকান ভাড়া', amount: 5_000, day: 'Mon 23 Nov', dayOff: -5, quote: 'Shombar dokan bhara 5000 taka dilam' },
+  { id: 2, kind: 'Paid', who: 'Transport', whoBn: 'যাতায়াত', amount: 300, day: 'Mon 23 Nov', dayOff: -5, quote: 'tarpor transport e 300' },
   { id: 3, kind: 'Received', who: 'Rahim', whoBn: 'রহিম', amount: 12_000, day: 'Wed 25 Nov', dayOff: -3, quote: 'Budhbar Rahim theke 12 hajar pelam' },
   { id: 4, kind: 'Bill to pay', who: 'Electricity', whoBn: 'বিদ্যুৎ বিল', amount: 1_850, day: 'Fri 27 Nov', dayOff: -1, quote: 'Shukrobar biddut bill 1,850' },
   { id: 5, kind: 'Paid', who: 'Tea & snacks', whoBn: 'চা-নাস্তা', amount: 250, day: 'Sat 28 Nov', dayOff: 0, quote: 'Aj cha nasta 250' },
@@ -154,11 +155,11 @@ export const alerts = [
 export const passport = {
   period: '90 days · 30 Aug to 27 Nov 2026',
   periodBn: '৯০ দিন · ৩০ আগস্ট থেকে ২৭ নভেম্বর ২০২৬',
-  moneyIn: 1_840_000,
-  moneyOut: 1_610_000,
+  moneyIn: 1_158_500, // September, October and November on the Insights screen
+  moneyOut: 1_084_200,
   onTime: 92,
   records: 214,
-  edited: 0,
+  edited: 1, // the transport record corrected on 27 Nov, see Activity history
   expiresDay: 90, // valid for 90 days from today
   code: 'RG-7Q2M',
 };
@@ -171,7 +172,7 @@ export const passport = {
 export const attention = [
   { id: 'collect', icon: 'users', tone: 'watch', title: 'Collect from Dhaka Fashion', titleBn: 'ঢাকা ফ্যাশন থেকে আদায়', sub: 'Tk 80,000 due 2 Dec · usually 8 days late', subBn: '৳৮০,০০০, ২ ডিসে · সাধারণত ৮ দিন দেরি', action: 'Call', actionBn: 'ফোন করুন', href: '' },
   { id: 'overdue', icon: 'clock', tone: 'short', title: 'Nupur Boutique is 12 days overdue', titleBn: 'নুপুর বুটিক ১২ দিন দেরি করছে', sub: 'Tk 35,000 · your oldest unpaid bill', subBn: '৳৩৫,০০০ · সবচেয়ে পুরোনো বাকি বিল', action: 'Remind', actionBn: 'মনে করান', href: '#/app/customers' },
-  { id: 'approve', icon: 'check', tone: 'info', title: 'A payment waits for your approval', titleBn: 'একটি পেমেন্ট আপনার অনুমোদনের অপেক্ষায়', sub: 'Electricity · Tk 1,850', subBn: 'বিদ্যুৎ বিল · ৳১,৮৫০', action: 'Review', actionBn: 'দেখুন', href: '#/app/bills' },
+  { id: 'approve', icon: 'check', tone: 'info', title: 'A payment waits for Salma', titleBn: 'একটি পেমেন্ট সালমার অনুমোদনের অপেক্ষায়', sub: 'Electricity · Tk 1,850', subBn: 'বিদ্যুৎ বিল · ৳১,৮৫০', action: 'Review', actionBn: 'দেখুন', href: '#/app/bills' },
   { id: 'gap', icon: 'alert', tone: 'short', title: 'Cash shortfall ahead', titleBn: 'সামনে ক্যাশ ঘাটতি', sub: 'Below your safe limit from Fri 4 Dec', subBn: '৪ ডিসে শুক্রবার থেকে নিরাপদ সীমার নিচে', action: 'See plan', actionBn: 'সমাধান দেখুন', href: '#/app/radar' },
 ];
 
@@ -179,7 +180,7 @@ export const attention = [
 export const agentSuggestions = [
   { id: 'a1', icon: 'send', title: 'Send Dhaka Fashion a polite reminder', titleBn: 'ঢাকা ফ্যাশনকে ভদ্র অনুস্মারক পাঠান', why: 'Tk 80,000 lands 8 days sooner if they pay on the due date', whyBn: 'শেষ তারিখে দিলে ৳৮০,০০০ আট দিন আগে আসে', href: '' },
   { id: 'a2', icon: 'sms', title: 'Match bKash Tk 35,000 to Nupur Boutique', titleBn: 'বিকাশের ৳৩৫,০০০ নুপুর বুটিকের বাকির সাথে মেলান', why: 'Arrived today 10:42 · reference “NUPUR” · same amount as the due', whyBn: 'আজ ১০:৪২-এ এসেছে · রেফারেন্স “NUPUR” · বাকির সমান', href: '' },
-  { id: 'a3', icon: 'clock', title: 'Ask Karim Textile for 14 more days', titleBn: 'করিম টেক্সটাইলের কাছে আরও ১৪ দিন চান', why: 'Moves Tk 2,10,000 past the export payment on 23 Dec', whyBn: '৳২,১০,০০০ রপ্তানির টাকা আসার (২৩ ডিসে) পরে সরে যায়', href: '#/app/bills' },
+  { id: 'a3', icon: 'clock', title: 'Ask Karim Textile to take half on 24 Dec', titleBn: 'করিম টেক্সটাইলকে অর্ধেক ২৪ ডিসেম্বরে নিতে বলুন', why: 'Moves Tk 2,10,000 past the export payment on 23 Dec', whyBn: '৳২,১০,০০০ রপ্তানির টাকা আসার (২৩ ডিসে) পরে সরে যায়', href: '#/app/bills' },
 ];
 
 // Add records · a photographed khata (handwritten notebook) page, read line by line.
@@ -215,10 +216,10 @@ export const customerOdds: Record<string, { chance: number | null; byDay: number
 
 // Radar · who could be asked for early payment. `from` is the day it lands now (null = not in the forecast), `to` the day if asked.
 export const earlyAsk = [
-  { id: 'dhaka', name: 'Dhaka Fashion', nameBn: 'ঢাকা ফ্যাশন', amount: 80_000, from: 12 as number | null, to: 5, habit: 'Usually pays 8 days late', habitBn: 'সাধারণত ৮ দিন দেরিতে দেন', match: 'Dhaka Fashion' },
-  { id: 'nupur', name: 'Nupur Boutique', nameBn: 'নুপুর বুটিক', amount: 35_000, from: null as number | null, to: 3, habit: '12 days overdue', habitBn: '১২ দিন দেরি', match: '' },
-  { id: 'shapla', name: 'Shapla Traders', nameBn: 'শাপলা ট্রেডার্স', amount: 120_000, from: 18 as number | null, to: 9, habit: 'Pays on time', habitBn: 'সময়মতো দেন', match: 'Shapla Traders' },
-  { id: 'lotus', name: 'Lotus Apparel (30% advance)', nameBn: 'লোটাস অ্যাপারেল (৩০% অগ্রিম)', amount: 180_000, from: 25 as number | null, to: 7, habit: 'New customer', habitBn: 'নতুন গ্রাহক', match: 'Lotus Apparel' },
+  { id: 'dhaka', name: 'Dhaka Fashion', nameBn: 'ঢাকা ফ্যাশন', amount: 80_000, from: 12 as number | null, to: 5, who: 'Dhaka Fashion', habit: 'Usually pays 8 days late', habitBn: 'সাধারণত ৮ দিন দেরিতে দেন', match: 'Dhaka Fashion' },
+  { id: 'nupur', name: 'Nupur Boutique', nameBn: 'নুপুর বুটিক', amount: 35_000, from: null as number | null, to: 3, who: 'Nupur Boutique', habit: '12 days overdue', habitBn: '১২ দিন দেরি', match: '' },
+  { id: 'shapla', name: 'Shapla Traders', nameBn: 'শাপলা ট্রেডার্স', amount: 120_000, from: 18 as number | null, to: 9, who: 'Shapla Traders', habit: 'Pays on time', habitBn: 'সময়মতো দেন', match: 'Shapla Traders' },
+  { id: 'lotus', name: 'Lotus Apparel (30% advance)', nameBn: 'লোটাস অ্যাপারেল (৩০% অগ্রিম)', amount: 180_000, from: 25 as number | null, to: 7, who: 'Lotus Apparel', habit: 'New customer', habitBn: 'নতুন গ্রাহক', match: 'Lotus Apparel' },
 ];
 
 // Radar · Eid ul-Fitr 2027 (around 10 Mar 2027; the moon sighting decides). Day offsets from TODAY.
@@ -226,7 +227,7 @@ export const eidPlan = {
   eidDay: 102,
   warnDay: 72,
   costs: [
-    { en: 'Eid bonus for staff', bn: 'কর্মীদের ঈদ বোনাস', amount: 60_000, icon: 'wage' },
+    { en: 'Eid bonus for staff', bn: 'কর্মীদের ঈদ বোনাস', amount: 30_000, icon: 'wage' },
     { en: 'Extra wages (Ramadan overtime)', bn: 'বাড়তি মজুরি (রমজানে ওভারটাইম)', amount: 18_000, icon: 'clock' },
     { en: 'Extra stock for Eid orders', bn: 'ঈদ অর্ডারের বাড়তি মাল', amount: 250_000, icon: 'truck' },
   ],
@@ -253,7 +254,7 @@ export const inbox = [
   { id: 'n1', level: 'Alert', title: 'Cash falls below your safe limit on Fri 4 Dec', titleBn: '৪ ডিসে শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে', body: 'The Karim Textile bill arrives before Dhaka Fashion pays. A rescue plan is ready.', bodyBn: 'ঢাকা ফ্যাশনের টাকা আসার আগেই করিম টেক্সটাইলের বিল। সমাধান তৈরি আছে।', time: '8:00 am', timeBn: 'সকাল ৮:০০', unread: true, act: 'plan' },
   { id: 'n2', level: 'Reminder', title: 'Sadar Transport bill Tk 3,200 is due Mon 30 Nov', titleBn: 'সদর ট্রান্সপোর্টের ৳৩,২০০ বিল ৩০ নভে সোমবার দিতে হবে', body: 'Due in 2 days. Mark it paid once you pay at the counter or by bKash.', bodyBn: '২ দিন বাকি। কাউন্টারে বা বিকাশে দিলে পরিশোধ চিহ্ন দিন।', time: '7:30 am', timeBn: 'সকাল ৭:৩০', unread: true, act: 'paid' },
   { id: 'n3', level: 'Reminder', title: 'Nupur Boutique is 12 days overdue', titleBn: 'নুপুর বুটিক ১২ দিন দেরি করছে', body: 'Tk 35,000. A polite reminder in Bangla is drafted for you to send.', bodyBn: '৳৩৫,০০০। বাংলায় একটি ভদ্র অনুস্মারক তৈরি আছে।', time: 'Yesterday', timeBn: 'গতকাল', unread: true, act: 'remind' },
-  { id: 'n4', level: 'Watch', title: 'A payment waits for your approval', titleBn: 'একটি পেমেন্ট অনুমোদনের অপেক্ষায়', body: 'Electricity, Tk 1,850. One day past its due date.', bodyBn: 'বিদ্যুৎ বিল, ৳১,৮৫০। শেষ তারিখ এক দিন পেরিয়েছে।', time: 'Yesterday', timeBn: 'গতকাল', unread: false, act: 'approve' },
+  { id: 'n4', level: 'Watch', title: 'A payment waits for Salma to approve', titleBn: 'একটি পেমেন্ট সালমার অনুমোদনের অপেক্ষায়', body: 'Electricity, Tk 1,850. One day past its due date, so remind her.', bodyBn: 'বিদ্যুৎ বিল, ৳১,৮৫০। শেষ তারিখ এক দিন পেরিয়েছে, তাই তাঁকে মনে করান।', time: 'Yesterday', timeBn: 'গতকাল', unread: false, act: 'approve' },
   { id: 'n5', level: 'Watch', title: 'Possible duplicate bill', titleBn: 'একই বিল দুবার হতে পারে', body: 'Sadar Transport Tk 3,200 was entered on 26 and 27 Nov.', bodyBn: 'সদর ট্রান্সপোর্টের ৳৩,২০০ ২৬ ও ২৭ নভে দুবার লেখা হয়েছে।', time: 'Fri', timeBn: 'শুক্র', unread: false, act: 'dup' },
   { id: 'n6', level: 'Info', title: 'Weekly summary', titleBn: 'সাপ্তাহিক সারাংশ', body: 'Money in Tk 92,000 · money out Tk 61,450 · 14 new records.', bodyBn: 'আয় ৳৯২,০০০ · খরচ ৳৬১,৪৫০ · ১৪টি নতুন হিসাব।', time: 'Mon', timeBn: 'সোমবার', unread: false, act: '' },
 ];

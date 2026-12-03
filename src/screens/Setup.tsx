@@ -1,11 +1,11 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Listen, Money } from '../components/Memo';
 import { Action } from '../components/Kit';
 import { Ico, Sample, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { RESERVE, business } from '../data';
 import { taka, useLang } from '../i18n';
 
-/* Five-step business setup. Values live in this screen's state; in the real app each step is saved as you go. */
+/* Five-step business setup. Values live in this screen's state; they are kept while the page is open. */
 
 const STEPS: { id: string; icon: string; label: Bi; say: Bi }[] = [
   { id: 'identity', icon: 'shop', label: { en: 'Identity', bn: 'পরিচয়' }, say: { en: 'Step one. Tell us your business name, your name and your city.', bn: 'ধাপ এক। ব্যবসার নাম, আপনার নাম আর শহর বলুন।' } },
@@ -53,6 +53,8 @@ const SAMPLE: Values = {
   reserve: String(RESERVE), goals: ['See cash weeks ahead', 'Get a fair loan'], consent: { sms: true, voice: true, passport: true, never: true },
 };
 
+const KEPT = { step: 0, v: EMPTY }; // carries on from here while the page stays open; nothing is stored
+
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export function Setup() {
@@ -60,8 +62,10 @@ export function Setup() {
   const bn = lang === 'bn';
   const pick = (b: Bi) => (bn ? b.bn : b.en);
   const byEn = (list: Bi[], en: string) => { const f = list.find((x) => x.en === en); return f ? pick(f) : en; };
-  const [step, setStep] = useState(0); // 0..4 = steps, 5 = summary
-  const [v, setV] = useState<Values>(EMPTY);
+  const [step, setStep] = useState(KEPT.step); // 0..4 = steps, 5 = summary
+  const [v, setV] = useState<Values>(KEPT.v);
+  useEffect(() => { KEPT.step = step; KEPT.v = v; }, [step, v]);
+  const sample = () => setV(bn ? { ...SAMPLE, biz: business.nameBn, owner: 'রহিম' } : SAMPLE);
   const [newProd, setNewProd] = useState('');
   const [err, setErr] = useState('');
   const [flash, show] = useFlash(2400);
@@ -69,7 +73,7 @@ export function Setup() {
 
   const up = <K extends keyof Values>(k: K, val: Values[K]) => setV((x) => ({ ...x, [k]: val }));
   const done = step === STEPS.length;
-  const reserveNum = Number(latin(v.reserve).replace(/[,\s]/g, '')) || 0;
+  const reserveNum = Number(v.reserve) || 0, only = (t: string, n: number) => latin(t).replace(/\D/g, '').slice(0, n);
 
   const go = (to: number) => {
     setErr('');
@@ -143,7 +147,7 @@ export function Setup() {
         </div>
       </div>
       <label className="field"><span>{bn ? 'কতজন কর্মী?' : 'How many staff?'}</span>
-        <input className="input short" inputMode="numeric" value={v.staff} onChange={(e) => up('staff', e.target.value)} /></label>
+        <input className="input short" inputMode="numeric" value={digits(v.staff, bn)} onChange={(e) => up('staff', only(e.target.value, 3))} /></label>
       <div className="field">
         <span id="days-l">{bn ? 'কোন কোন দিন খোলা?' : 'Which days are you open?'}</span>
         <div className="chips" role="group" aria-labelledby="days-l">
@@ -155,7 +159,7 @@ export function Setup() {
   if (step === 3) body = (
     <div className="form one">
       <label className="field"><span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
-        <input className="input short" inputMode="numeric" value={v.reserve} onChange={(e) => up('reserve', e.target.value)} />
+        <input className="input short" inputMode="numeric" value={digits(v.reserve, bn)} onChange={(e) => up('reserve', only(e.target.value, 8))} />
         <small>{bn ? 'ক্যাশ এর নিচে নামার আগে Forecash সতর্ক করবে। অনেকে এক মাসের খরচের সমান রাখেন।' : 'Forecash warns you before cash drops below this. Many keep about one month of costs.'}</small></label>
       <div className="field">
         <span id="goal-l">{bn ? 'কোনটা আপনার কাছে জরুরি?' : 'What matters most to you?'}</span>
@@ -223,7 +227,7 @@ export function Setup() {
                 <dt>{bn ? 'মালিক' : 'Owner'}</dt><dd>{v.owner || '—'} · {byEn(CITIES, v.city)}</dd>
                 <dt>{bn ? 'পণ্য' : 'Products'}</dt><dd>{listOf(PRODUCT_IDEAS, v.products)}</dd>
                 <dt>{bn ? 'টাকা আসে' : 'Paid by'}</dt><dd>{listOf(PAY, v.pay)}</dd>
-                <dt>{bn ? 'কর্মী' : 'Staff'}</dt><dd>{digits(latin(v.staff) || '0', bn)} · {digits(v.days.length, bn)} {bn ? 'দিন খোলা' : 'days open'}</dd>
+                <dt>{bn ? 'কর্মী' : 'Staff'}</dt><dd>{digits(v.staff || '0', bn)} · {digits(v.days.length, bn)} {bn ? 'দিন খোলা' : v.days.length === 1 ? 'day open' : 'days open'}</dd>
                 <dt>{bn ? 'নিরাপদ সীমা' : 'Safe limit'}</dt><dd>{taka(reserveNum, lang)}</dd>
                 <dt>{bn ? 'লক্ষ্য' : 'Goals'}</dt><dd>{listOf(GOALS, v.goals)}</dd>
                 <dt>{bn ? 'SMS পড়া' : 'Read SMS'}</dt><dd>{yesNo(v.consent.sms)}</dd>
@@ -233,13 +237,13 @@ export function Setup() {
               <div className="act-row">
                 <Action icon="today" href="#/app/today">{bn ? 'আজ খুলুন' : 'Open Today'}</Action>
                 <Action tone="quiet" icon="edit" onClick={() => go(0)}>{bn ? 'আবার দেখুন' : 'Edit answers'}</Action>
-                <Action tone="text" onClick={() => { setV(SAMPLE); show('sample'); }}>{bn ? 'নমুনা ব্যবসা লোড করুন' : 'Load sample business'}</Action>
+                <Action tone="text" onClick={() => { sample(); show('sample'); }}>{bn ? 'নমুনা ব্যবসা লোড করুন' : 'Load sample business'}</Action>
               </div>
             </>
           ) : <div className="wiz-body" key={step}>{body}</div>}
 
           {err && <span className="err" role="alert"><Ico name="alert" size={16} /> {err}</span>}
-          {!done && step === 0 && <Action tone="text" size="sm" onClick={() => { setV(SAMPLE); setErr(''); show('sample'); }}>{bn ? 'নমুনা ব্যবসা দিয়ে ভরুন' : 'Fill with sample business'}</Action>}
+          {!done && step === 0 && <Action tone="text" size="sm" onClick={() => { sample(); setErr(''); show('sample'); }}>{bn ? 'নমুনা ব্যবসা দিয়ে ভরুন' : 'Fill with sample business'}</Action>}
           <Sample on={flash === 'sample'} text={{ en: 'Sample business loaded: Rahim Garments, Cumilla.', bn: 'নমুনা ব্যবসা লোড হয়েছে: রহিম গার্মেন্টস, কুমিল্লা।' }} />
         </div>
 
@@ -250,8 +254,8 @@ export function Setup() {
           </div>
         )}
         <p className="note" role="status">{flash === 'saved'
-          ? <><Ico name="check" size={16} strokeWidth={2.4} /> {bn ? 'ধাপটি এই স্ক্রিনে সংরক্ষিত (নমুনা)।' : 'Step saved on this screen (sample).'}</>
-          : (bn ? 'প্রতিটি ধাপের পর সংরক্ষিত হয়। মাঝপথে বন্ধ করলেও পরে এখান থেকেই শুরু করবেন।' : 'Saved after every step. If you stop halfway, you carry on from here later.')}</p>
+          ? <><Ico name="check" size={16} strokeWidth={2.4} /> {bn ? 'ধাপটি রাখা হলো (নমুনা)।' : 'Step kept (sample).'}</>
+          : (bn ? 'অন্য পাতায় গিয়ে ফিরে এলে এখান থেকেই শুরু করবেন। নমুনা মাত্র: পাতা বন্ধ করলে উত্তরগুলো মুছে যায়।' : 'Visit another screen and you can carry on from here. Sample only: closing the page clears your answers.')}</p>
       </section>
     </div>
   );

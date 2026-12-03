@@ -5,6 +5,7 @@ import { Ico, Switch } from '../components/FxBits';
 import { sampleOnly, toast } from '../components/Toast';
 import { inbox } from '../data';
 import { digits, useLang } from '../i18n';
+import { live, useLive } from '../live';
 
 const LOOK: Record<string, { icon: string; tone: Tone }> = { Alert: { icon: 'alert', tone: 'bad' }, Watch: { icon: 'eye', tone: 'warn' }, Reminder: { icon: 'clock', tone: 'warn' }, Info: { icon: 'chart', tone: 'plain' } };
 const BN: Record<string, string> = { Alert: 'সতর্ক', Watch: 'নজরে', Reminder: 'মনে করান', Info: 'তথ্য' };
@@ -21,7 +22,7 @@ const WHAT: { id: RuleId; icon: string; en: string; bn: string; sub: string; sub
   { id: 'weekly', icon: 'chart', en: 'Weekly summary', bn: 'সাপ্তাহিক সারাংশ', sub: 'Every Monday, 8 am', subBn: 'প্রতি সোমবার, সকাল ৮টা' },
 ];
 const HOW: { id: RuleId; icon: string; en: string; bn: string; sub: string; subBn: string }[] = [
-  { id: 'quiet', icon: 'moon', en: 'Quiet hours', bn: 'চুপ থাকার সময়', sub: '9 pm to 8 am · urgent cash alerts wait till morning', subBn: 'রাত ৯টা থেকে সকাল ৮টা · জরুরি সতর্কতাও সকালে' },
+  { id: 'quiet', icon: 'moon', en: 'Quiet hours', bn: 'চুপ থাকার সময়', sub: '9 pm to 8 am · only urgent cash alerts come through', subBn: 'রাত ৯টা থেকে সকাল ৮টা · শুধু জরুরি ক্যাশ সতর্কতা আসে' },
   { id: 'cap', icon: 'bell', en: 'At most 3 alerts a day', bn: 'দিনে সর্বোচ্চ ৩টি সতর্কতা', sub: 'The rest wait in your inbox', subBn: 'বাকিগুলো ইনবক্সে থাকে' },
   { id: 'privacy', icon: 'lock', en: 'Privacy mode', bn: 'প্রাইভেসি মোড', sub: 'No amounts on the lock screen', subBn: 'লক স্ক্রিনে কোনো টাকার অঙ্ক নয়' },
   { id: 'aloud', icon: 'speaker', en: 'Read alerts aloud', bn: 'সতর্কতা পড়ে শোনান', sub: 'In Bangla when the phone has a Bangla voice', subBn: 'ফোনে বাংলা কণ্ঠ থাকলে বাংলায়' },
@@ -31,16 +32,16 @@ export function Alerts() {
   const { lang } = useLang();
   const bn = lang === 'bn';
   const [tab, setTab] = useState<'inbox' | 'rules'>('inbox');
-  const [unread, setUnread] = useState<Record<string, boolean>>(() => Object.fromEntries(inbox.map((a) => [a.id, a.unread])));
+  const s = useLive(), n = s.unread.length, isNew = (id: string) => s.unread.includes(id);
   const [acted, setActed] = useState<Record<string, boolean>>({});
   const [rules, setRules] = useState<Record<RuleId, boolean>>({ bills: true, overdue: true, cashlow: true, approval: true, device: true, dup: true, weekly: true, quiet: true, cap: true, privacy: true, aloud: false });
   const [days, setDays] = useState<number[]>([7, 3, 1]);
-  const n = Object.values(unread).filter(Boolean).length;
-  const read = (id: string) => setUnread((u) => ({ ...u, [id]: false }));
+  const read = (id: string) => live.read(id);
   const act = (id: string) => { setActed((a) => ({ ...a, [id]: true })); read(id); };
   const flip = (id: RuleId) => (v: boolean) => { setRules((r) => ({ ...r, [id]: v })); toast(bn ? 'শুধু নমুনা: এই ফোনে কিছুই বদলায়নি' : 'Sample only: nothing changed on this phone'); };
 
   const action = (a: (typeof inbox)[number]) => {
+    if (a.act === 'remind' && !s.late.some((c) => c.name === 'Nupur Boutique')) return <Stamp kind="paid" label={bn ? 'টাকা পেয়েছেন' : 'They paid'} />;
     if (acted[a.id]) {
       const label = a.act === 'paid' ? (bn ? 'পরিশোধ' : 'Paid') : a.act === 'remind' ? (bn ? 'পাঠানো হয়েছে' : 'Reminded') : (bn ? 'একটি রাখা হলো' : 'Kept one');
       return <Stamp kind={a.act === 'paid' ? 'paid' : 'saved'} land label={label} />;
@@ -67,21 +68,21 @@ export function Alerts() {
   return (
     <div className="page alerts-page">
       <Figure label={bn ? 'নতুন সতর্কতা' : 'New alerts'} value={digits(n, lang)}
-        say={{ en: 'Three new alerts. Cash falls below your safe limit on Friday the fourth of December. The Sadar Transport bill is due in two days. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে। সদর ট্রান্সপোর্টের বিল দুই দিনের মধ্যে দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }}>
+        say={n < 3 ? { en: n ? `You have ${n} new alert${n > 1 ? 's' : ''}. Open each one to see what to do.` : 'You have read every alert.', bn: n ? 'নতুন সতর্কতা আছে। চেপে দেখুন কী করতে হবে।' : 'সব সতর্কতা পড়া হয়েছে।' } : { en: 'Three new alerts. Cash falls below your safe limit on Friday the fourth of December. The Sadar Transport bill is due in two days. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে। সদর ট্রান্সপোর্টের বিল দুই দিনের মধ্যে দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }}>
         {n === 0 && <Stamp kind="ok" land label={bn ? 'সব পড়া' : 'All read'} />}
       </Figure>
 
       <div className="bar-line">
         <Seg label={bn ? 'সতর্কতার পাতা' : 'Alerts view'} value={tab} onChange={setTab} options={[{ id: 'inbox', icon: 'bell', label: bn ? 'ইনবক্স' : 'Inbox' }, { id: 'rules', icon: 'sliders', label: bn ? 'নিয়ম' : 'Rules' }]} />
-        {tab === 'inbox' && <Action tone="text" size="sm" disabled={!n} onClick={() => setUnread(Object.fromEntries(inbox.map((a) => [a.id, false])))}>{bn ? 'সব পড়া হয়েছে' : 'Mark all read'}</Action>}
+        {tab === 'inbox' && <Action tone="text" size="sm" disabled={!n} onClick={() => live.read(...s.unread)}>{bn ? 'সব পড়া হয়েছে' : 'Mark all read'}</Action>}
       </div>
 
       {tab === 'inbox' && (
         <ul className="inbox">
           {inbox.map((a) => (
-            <li key={a.id} className={unread[a.id] ? 'unread' : ''}>
+            <li key={a.id} className={isNew(a.id) ? 'unread' : ''}>
               <span className={`row-ic tone-${LOOK[a.level].tone}`}><Ico name={LOOK[a.level].icon} size={20} /></span>
-              <button className="inbox-open" onClick={() => read(a.id)} aria-label={`${unread[a.id] ? (bn ? 'নতুন: ' : 'Unread: ') : ''}${bn ? a.titleBn : a.title}`}>
+              <button className="inbox-open" onClick={() => read(a.id)} aria-label={`${isNew(a.id) ? (bn ? 'নতুন: ' : 'Unread: ') : ''}${bn ? a.titleBn : a.title}`}>
                 <b>{bn ? a.titleBn : a.title}</b>
                 <p>{bn ? a.bodyBn : a.body}</p>
                 <small>{bn ? BN[a.level] : a.level} · {bn ? a.timeBn : a.time}</small>

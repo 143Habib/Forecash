@@ -77,9 +77,10 @@ export function Perf({ className = '' }: { className?: string }) {
 
 export function ThemeSwitch() {
   const { theme, toggle } = useTheme();
-  const dark = theme === 'dark';
+  const { lang } = useLang();
+  const dark = theme === 'dark', to = lang === 'bn' ? (dark ? 'আলো মোডে যান' : 'অন্ধকার মোডে যান') : dark ? 'Switch to light mode' : 'Switch to dark mode';
   return (
-    <button className="chip-btn" onClick={(e) => toggle(e.clientX, e.clientY)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+    <button className="chip-btn" onClick={(e) => toggle(e.clientX, e.clientY)} aria-label={to} title={to}>
       <Icon name={dark ? 'sun' : 'moon'} size={18} />
     </button>
   );
@@ -109,7 +110,7 @@ export function Listen({ text, label = true }: { text: { en: string; bn: string 
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
   }, []);
   if (!canSpeak()) return null;
-  if (import.meta.env.DEV) ((window as unknown as { __say?: Set<string> }).__say ??= new Set()).add(text.bn);
+  if (import.meta.env.DEV && typeof window !== 'undefined') ((window as unknown as { __say?: Set<string> }).__say ??= new Set()).add(text.bn);
   const enVoice = lang === 'bn' && !bnVoice && !hasClip(text.bn);
   const click = () => {
     if (on) { stop.current(); return; }

@@ -164,7 +164,7 @@ function Voice() {
           </ul>
           <div className="act-row between">
             <span className="muted">{digits(chosen.length, lang)} {bn ? 'টি বাছাই' : 'selected'} · {bn ? 'খরচ' : 'spending'} <b>{taka(spend, lang)}</b></span>
-            <Action icon="check" disabled={!chosen.length || stage === 'tearing'} onClick={() => setStage('tearing')}>{bn ? `${digits(chosen.length, lang)}টি হিসাব রাখুন` : `Save ${chosen.length} records`}</Action>
+            <Action icon="check" disabled={!chosen.length || stage === 'tearing'} onClick={() => setStage('tearing')}>{bn ? `${digits(chosen.length, lang)}টি হিসাব রাখুন` : `Save ${chosen.length} record${chosen.length === 1 ? '' : 's'}`}</Action>
           </div>
         </>
       )}
@@ -287,7 +287,7 @@ function Khata() {
           : <Action tone="text" size="sm" icon="add" onClick={() => setAdding(true)}>{bn ? 'বাদ পড়া লাইন যোগ করুন' : 'Add a missed line'}</Action>}
         <div className="sheet-end">
           <span className="muted">{bn ? 'ছবি এই ফোনেই পড়া হয়' : 'The photo is read on this phone'}</span>
-          <Action icon="check" disabled={!n} onClick={() => sampleOnly(bn, 'saved')}>{bn ? `${digits(n, lang)}টি হিসাব যোগ করুন` : `Add ${n} records`}</Action>
+          <Action icon="check" disabled={!n} onClick={() => sampleOnly(bn, 'saved')}>{bn ? `${digits(n, lang)}টি হিসাব যোগ করুন` : `Add ${n} record${n === 1 ? '' : 's'}`}</Action>
         </div>
       </div>
     </div>
@@ -328,7 +328,7 @@ function Statement() {
             </ul>
             <div className="sheet-end">
               <span className="muted">{bn ? `${kind} · ${digits(statementRows.length, lang)}টি সারি · ${digits(matched, lang)}টি বাকির সাথে মিলেছে` : `${kind} · ${statementRows.length} rows · ${matched} match a customer due`}</span>
-              <Action icon="check" disabled={!n} onClick={() => sampleOnly(bn, 'saved')}>{bn ? `${digits(n, lang)}টি সারি আনুন` : `Import ${n} rows`}</Action>
+              <Action icon="check" disabled={!n} onClick={() => sampleOnly(bn, 'saved')}>{bn ? `${digits(n, lang)}টি সারি আনুন` : `Import ${n} row${n === 1 ? '' : 's'}`}</Action>
             </div>
           </>
         )}

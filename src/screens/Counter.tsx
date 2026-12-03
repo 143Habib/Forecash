@@ -38,7 +38,7 @@ export function Counter() {
           <div className="lv-counter-txt">
             <span className="muted">{bn ? 'এইমাত্র বিক্রি' : 'Sales just now'}</span>
             <CountUp className="lv-sum" value={s.sales} ms={600} />
-            <p aria-live="assertive">{last ? <><b>{bn ? last.bn : last.en}</b> {bn ? 'দিলেন' : 'paid'} {taka(last.amount, lang)}</> : (bn ? 'কেউ টাকা দিলে এখানে ভেসে উঠবে, আর ফোন মুখে বলবে।' : 'When someone pays, it appears here and the phone says it aloud.')}</p>
+            <p aria-live="assertive">{last ? <><b>{bn ? last.bn : last.en}</b> {last.payer ? (bn ? 'দিলেন' : 'paid') : '·'} {taka(last.amount, lang)}</> : (bn ? 'কেউ টাকা দিলে এখানে ভেসে উঠবে, আর ফোন মুখে বলবে।' : 'When someone pays, it appears here and the phone says it aloud.')}</p>
             <Action size="lg" icon="coins" onClick={take}>{bn ? 'নমুনা পেমেন্ট আনুন' : 'Send a sample payment'}</Action>
           </div>
         </section>
@@ -54,7 +54,7 @@ export function Counter() {
           </div>
           <div className="lv-take">
             <b>{bn ? 'এখন ঘরের জন্য নিচ্ছি' : 'Taking home now'}</b>
-            <div>{TAKE.map((v) => <Action key={v} tone="quiet" size="lg" onClick={() => live.add({ icon: 'today', en: 'Taken home', bn: 'ঘরের জন্য', amount: -v, kind: 'home' })}>−{taka(v, lang)}</Action>)}</div>
+            <div>{TAKE.map((v) => <Action key={v} tone="quiet" size="lg" disabled={v > s.cash} onClick={() => live.add({ icon: 'today', en: 'Taken home', bn: 'ঘরের জন্য', amount: -v, kind: 'home' })}>−{taka(v, lang)}</Action>)}</div>
             <small className="muted">{bn ? 'এটা দোকানের খরচ নয়, তাই লাভের হিসাব ঠিক থাকে।' : 'It is not a shop cost, so your profit stays true.'}</small>
           </div>
         </section>

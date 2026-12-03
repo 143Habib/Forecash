@@ -20,7 +20,8 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | One continuous 3D world. Cash is a river of light whose height is the sample shop's real 30-day forecast: it falls away on 4 December, a three-step plan opens a second river, a loan stone turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. The same points of light then become a map of Bangladesh, the month ahead and more, behind five things you can try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. Phones without WebGL get a simpler drawing |
+| **Landing** | One continuous 3D world. Cash is a river of light whose height is the sample shop's real 30-day forecast: it falls away on 4 December, a three-step plan opens a second river, a loan stone turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. Ribbons of light then carry a glass map of Bangladesh, the month ahead, a glass orb, a steel shield and a gold taka sign, behind five things you can try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. A still picture of the same scene shows at once while the 3D loads, and stays if the phone has no WebGL or is saving data |
+| **Get the app** | An Android app to download, with three pictures showing what to tap; on an iPhone, how to add it to the home screen; on a computer, a QR code for the phone |
 | **Today** | Cash in hand, the next 7 or 30 days, the one alert that matters, and decisions shown one card at a time |
 | **Add records** | Picture tiles and taka notes to tap, so an amount needs no typing or reading; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
 | **Ask your books** | Questions in Bangla, Banglish or English, answered from the sample records with the sources listed |
@@ -56,13 +57,27 @@ npm run build     # type-check and production build into dist/
 npm run preview   # serve the production build
 ```
 
+## The Android app
+
+`public/forecash.apk` is the same front end inside a small Android shell (Android 7 or newer, about 3 MB). It opens straight into the app, works without internet and asks for no permissions. It is a prototype with the same sample data, signed by the team and not listed on the Play Store, so Android asks once before installing it.
+
+The shell is one Java file and a manifest in [`android/`](android), packed with Google's command-line tools (no Gradle). To rebuild it, set the five variables named at the top of [`android/build.mjs`](android/build.mjs), then:
+
+```bash
+npm run build && npm run apk && npm run build
+```
+
+The signing key is not in this repository, so a build of your own must be signed with your own key.
+
 ## Tech stack (Round 1)
 
 - React 19, TypeScript, Vite
 - three.js (MIT) for the 3D world, loaded only on the landing page; the scene and its shaders are written in code, with no bought or downloaded models
 - The outline of Bangladesh is simplified from Natural Earth (public domain)
 - Hand-written CSS and inline SVG; no UI or chart library
-- Google Fonts: Anek Bangla (Bangla and Latin), Martian Mono (serial numbers and figures)
+- Fonts: Anek Bangla and Martian Mono (SIL Open Font License), cut down to the letters used and served from the site itself
+- The first screen is drawn into `index.html` at build time, so it appears before any script runs
+- A web app manifest, so the site can be added to a home screen
 - Read-aloud: recorded Bangla clips in `public/voice`, and the browser's own Speech Synthesis for English
 - Hosted as a static site on Vercel
 
@@ -82,7 +97,6 @@ Nothing below exists in this repository yet; it is the plan the team will build 
 | --- | --- |
 | Claude Code (Anthropic) | Helped write the prototype's interface code and this README, under the team's direction and review |
 | Microsoft neural voice `bn-BD-NabanitaNeural`, through the `edge-tts` tool | **AI-generated voice:** the Bangla read-aloud clips in `public/voice` were made with it once, before publishing. The site itself does not call it |
-| Google Fonts | Web fonts |
 | Browser speech synthesis | English read-aloud, and Bangla text with no recorded clip (the phone's built-in voice) |
 | Vercel | Static hosting |
 

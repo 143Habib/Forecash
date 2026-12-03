@@ -4,7 +4,8 @@ import { Ico } from '../components/FxBits';
 import { Sheet } from '../components/Kit';
 import { openPalette } from '../components/CommandPalette';
 import { LangSwitch, ThemeSwitch } from '../components/Memo';
-import { useLang } from '../i18n';
+import { digits, useLang } from '../i18n';
+import { useLive } from '../live';
 import { Today } from './Today';
 import { AddRecords } from './AddRecords';
 import { Radar } from './Radar';
@@ -23,6 +24,7 @@ import { Counter } from './Counter';
 import { Goals } from './Goals';
 import { Stock } from './Stock';
 import { Story } from './Story';
+import { canGetApp, openGetApp } from '../components/GetApp';
 import { Tour, startTour } from '../components/Tour';
 
 export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'counter' | 'goals' | 'stock' | 'story' | 'bills' | 'payroll' | 'loans' | 'insights' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
@@ -68,7 +70,8 @@ export function Shell({ tab }: { tab: Tab }) {
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [tab]);
   useEffect(() => { document.title = `${name(here)} · Forecash`; });
-  const fresh = <i className="count" aria-label={bn ? '৩টি নতুন' : '3 new'}>{bn ? '৩' : '3'}</i>;
+  const n = useLive().unread.length, num = digits(n, lang);
+  const fresh = n > 0 && <i className="count" aria-label={bn ? `${num}টি নতুন` : `${num} new`}>{num}</i>;
   const item = (n: (typeof NAV)[number]) => (
     <a key={n.tab} className="tab" title={name(n)} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
       <Ico name={n.icon} /> <span>{name(n)}</span>{n.tab === 'alerts' && fresh}
@@ -113,7 +116,7 @@ export function Shell({ tab }: { tab: Tab }) {
           </a>
         ))}
         <button aria-haspopup="dialog" aria-expanded={more} aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}>
-          <span className="dock-ic"><Icon name="grid" size={23} /><i className="dot" aria-hidden="true" /></span><span>{bn ? 'আরও' : 'More'}</span>
+          <span className="dock-ic"><Icon name="grid" size={23} />{n > 0 && <i className="dot" aria-hidden="true" />}</span><span>{bn ? 'আরও' : 'More'}</span>
         </button>
       </nav>
 
@@ -126,6 +129,7 @@ export function Shell({ tab }: { tab: Tab }) {
           ))}
           <button onClick={() => { setMore(false); startTour(); }}><span className="apps-ic"><Ico name="spark" size={26} strokeWidth={1.8} /></span>{bn ? 'ট্যুর' : 'Tour'}</button>
           <button onClick={() => { setMore(false); openPalette(); }}><span className="apps-ic"><Ico name="search" size={26} strokeWidth={1.8} /></span>{bn ? 'খুঁজুন' : 'Search'}</button>
+          {canGetApp() && <button onClick={() => { setMore(false); openGetApp(); }}><span className="apps-ic"><Ico name="download" size={26} strokeWidth={1.8} /></span>{bn ? 'অ্যাপ নামান' : 'Get the app'}</button>}
           <a href="#/"><span className="apps-ic"><Ico name="globe" size={26} strokeWidth={1.8} /></span>{tr('Back to site')}</a>
         </div>
       </Sheet>

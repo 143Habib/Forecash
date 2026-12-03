@@ -16,9 +16,9 @@ const SHORT: Record<string, { en: string; bn: string }> = {
 
 // Business capability score: three factors from the owner's own books.
 const FACTORS = [
-  { en: 'Keeps records', bn: 'হিসাব রাখা', v: 90, w: 0.35, why: `${passport.records} records in 90 days, none edited`, whyBn: '৯০ দিনে ২১৪টি হিসাব, কোনোটি বদলানো হয়নি' },
+  { en: 'Keeps records', bn: 'হিসাব রাখা', v: 90, w: 0.35, why: `${passport.records} records in 90 days, ${passport.edited} corrected openly`, whyBn: '৯০ দিনে ২১৪টি হিসাব, ১টি খোলাখুলি সংশোধন' },
   { en: 'Pays on time', bn: 'সময়মতো পরিশোধ', v: passport.onTime, w: 0.35, why: `${passport.onTime}% of bills paid on time`, whyBn: '৯২% বিল সময়মতো দেওয়া' },
-  { en: 'Cash cushion', bn: 'ক্যাশের মজুত', v: 30, w: 0.3, why: 'Forecast dips below your safe limit for 20 days', whyBn: 'পূর্বাভাসে ২০ দিন নিরাপদ সীমার নিচে' },
+  { en: 'Cash cushion', bn: 'ক্যাশের মজুত', v: 30, w: 0.3, why: 'Forecast dips below your safe limit for 19 days', whyBn: 'পূর্বাভাসে ১৯ দিন নিরাপদ সীমার নিচে' },
 ];
 const SCORE = Math.round(FACTORS.reduce((s, f) => s + f.v * f.w, 0));
 

@@ -17,7 +17,7 @@ export function NewDue() {
   const [sum, setSum] = useState(0);
   const [msg, setMsg] = useState<'bn' | 'en'>('bn');
   const c = customers.find((x) => x.name === who)!;
-  const total = c.due + s.dues.filter((d) => d.name === who).reduce((a, d) => a + d.amount, 0) + sum;
+  const total = s.owed[who] + sum;
   const text = msg === 'bn'
     ? `রহিম গার্মেন্টস: আজ বাকি ${taka(sum, 'bn')}। আপনার মোট বাকি ${taka(total, 'bn')}। ভুল মনে হলে জানাবেন। ধন্যবাদ।`
     : `Rahim Garments: ${taka(sum)} added to your account today. Total due ${taka(total)}. Tell us if this looks wrong. Thank you.`;

@@ -30,10 +30,11 @@ export function Tour() {
   const [play, setPlay] = useState(true);
   const stop = useRef<() => void>(() => {});
   const card = useRef<HTMLDivElement>(null);
+  const did = useRef(new Set<number>()); // each stop's small demonstration runs once per tour
   const on = i >= 0, s = on ? STOPS[i] : null;
 
   useEffect(() => {
-    const go = () => { setSound(true); setPlay(true); setI(0); };
+    const go = () => { did.current.clear(); setSound(true); setPlay(true); setI(0); };
     const hash = () => { if (/\/tour$/.test(window.location.hash)) { window.history.replaceState(null, '', '#/app/today'); go(); } };
     hash();
     window.addEventListener(EVT, go); window.addEventListener('hashchange', hash);
@@ -59,10 +60,18 @@ export function Tour() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    const act = s.act ? setTimeout(s.act, 1500) : 0;
+    const act = s.act && !did.current.has(i) ? setTimeout(() => { did.current.add(i); s.act!(); }, 1500) : 0;
     card.current?.focus();
     return () => { cancelAnimationFrame(raf); clearTimeout(act); };
-  }, [s]);
+  }, [s, i]);
+
+  // Going somewhere else by yourself ends the tour.
+  useEffect(() => {
+    if (!s) return;
+    const away = () => { if (!new RegExp(`^#/app/${s.tab}(/|$)`).test(window.location.hash) && !/\/tour$/.test(window.location.hash)) end(false); };
+    window.addEventListener('hashchange', away);
+    return () => window.removeEventListener('hashchange', away);
+  }, [s, end]);
 
   // Speak, then move on by itself while it is playing.
   useEffect(() => {
@@ -79,7 +88,7 @@ export function Tour() {
 
   useEffect(() => {
     if (!on) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') end(false); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1)); };
+    const key = (e: KeyboardEvent) => { if (document.querySelector('dialog[open]') || (e.target as HTMLElement).closest?.('input, textarea, select, [role="slider"]')) return; if (e.key === 'Escape') end(false); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1)); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [on, next, end]);

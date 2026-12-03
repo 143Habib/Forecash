@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Memo';
 import { Action, Figure, Row, SectionHead, Seg } from '../components/Kit';
@@ -25,7 +25,8 @@ function trueCost(t: Terms) {
     ? (t.amount + t.amount * r * n / 12) / n
     : t.amount * (r / 12) / (1 - Math.pow(1 + r / 12, -n));
   const net = t.amount - t.fee;
-  if (net <= 0 || pay * n <= net) return { pay, total: Math.max(0, pay * n - net), yearly: 0 };
+  if (net <= 0) return { pay, total: pay * n - net, yearly: null };
+  if (pay * n <= net) return { pay, total: Math.max(0, pay * n - net), yearly: 0 };
   const i = monthlyRate(net, pay, n);
   return { pay, total: pay * n - net, yearly: (Math.pow(1 + i, 12) - 1) * 100 };
 }
@@ -34,14 +35,18 @@ const OFFER_SAMPLE = 'Nobo Finance PLC · SME Easy Loan\nLoan amount: Tk 1,50,00
 
 function readOffer(text: string): Terms | null {
   const t = latin(text);
-  const amount = t.match(/(?:Tk|BDT|৳)\s*([\d,]+)/i);
-  const rate = t.match(/([\d.]+)\s*%\s*(flat|reducing|declining)?/i);
-  const fee = t.match(/fee[^\d%]*([\d.]+)\s*(%)?/i);
-  const months = t.match(/(\d+)\s*(?:months|month|মাস)/i);
+  const num = (x: string) => Number(x.replace(/,/g, '').replace(/\.$/, '')) || 0;
+  const amount = t.match(/(?:Tk\.?|BDT|৳)\s*(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|লাখ)?/i) ?? t.match(/(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|লাখ)/i);
+  const none = /(?:no|zero|without)\s+(?:\w+\s+)?fee/i.test(t);
+  // "Fee: 2%", "fee Tk 1,500" or "2% processing fee", but never the number of months that follows.
+  const fee = none ? null : t.match(/(\d[\d,.]*)\s*(%)\s*(?:of [\w\s]{0,12})?(?:processing|service|bank)?\s*(?:fee|ফি)/i) ?? t.match(/(?:fee|ফি)[^\d%\n;]*(?!\d[\d,.]*[\s-]*(?:month|year|মাস|বছর))(\d[\d,.]*)\s*(%)?/i);
+  const rate = (fee ? t.replace(fee[0], ' ') : t).match(/(\d+(?:\.\d+)?)\s*%\s*(flat|reducing|declining|ফ্ল্যাট|ক্রমহ্রাসমান)?/i);
+  const months = t.match(/(\d+)[\s-]*(?:months?|মাস)/i), years = t.match(/(\d+(?:\.\d+)?)[\s-]*(?:years?|yrs?|বছর)/i);
   if (!amount || !rate) return null;
-  const a = Number(amount[1].replace(/,/g, ''));
-  const feeV = fee ? (fee[2] ? Math.round(a * Number(fee[1]) / 100) : Number(fee[1])) : 0;
-  return { amount: a, rate: Number(rate[1]), type: /reducing|declining/i.test(rate[2] ?? '') ? 'reducing' : 'flat', fee: feeV, months: months ? Number(months[1]) : 12 };
+  const a = Math.round(num(amount[1]) * (amount[2] ? 100_000 : 1));
+  const down = /reducing|declining|ক্রমহ্রাসমান/i, kind = rate[2] ?? (/flat|ফ্ল্যাট/i.test(t) ? 'flat' : t);
+  return { amount: a, rate: Number(rate[1]), type: down.test(kind) ? 'reducing' : 'flat', fee: fee ? (fee[2] ? Math.round(a * num(fee[1]) / 100) : num(fee[1])) : 0,
+    months: Math.max(1, Math.min(120, months ? Number(months[1]) : years ? Math.round(Number(years[1]) * 12) : 12)) };
 }
 
 /* ---------- Financing match: each offer against the 30-day forecast ---------- */
@@ -136,9 +141,14 @@ export function Loans() {
 
 function NumField({ label, value, onChange, suffix }: { label: string; value: number; onChange: (n: number) => void; suffix?: string }) {
   const { lang } = useLang();
+  // What is being typed stays as typed ("13." on the way to "13.5"); only the sums use the number.
+  const [raw, setRaw] = useState(() => digits(value, lang));
+  const typing = useRef(false);
+  useEffect(() => { if (!typing.current) setRaw(digits(value, lang)); }, [value, lang]);
   return (
-    <label className="field"><span>{label}{suffix ? ` (${suffix})` : ''}</span>
-      <input className="input" inputMode="decimal" value={digits(value, lang)} onChange={(e) => { const n = Number(latin(e.target.value).replace(/[^\d.]/g, '')); onChange(Number.isFinite(n) ? n : 0); }} />
+    <label className="field"><span>{label}{suffix ? ` (${lang === 'bn' && suffix === 'Tk' ? '৳' : suffix})` : ''}</span>
+      <input className="input" inputMode="decimal" value={raw} onFocus={() => { typing.current = true; }} onBlur={() => { typing.current = false; setRaw(digits(value, lang)); }}
+        onChange={(e) => { const t = latin(e.target.value).replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 9); setRaw(digits(t, lang)); onChange(Number(t) || 0); }} />
     </label>
   );
 }
@@ -152,7 +162,7 @@ function OfferReader() {
   const read = () => { const t = readOffer(text); setTerms(t); setMiss(!t); };
   const set = (k: keyof Terms) => (v: number | string) => setTerms((t) => (t ? { ...t, [k]: v } : t));
   const c = terms ? trueCost(terms) : null;
-  const trap = !!c && !!terms && c.yearly > terms.rate * 1.4;
+  const trap = !!c && !!terms && c.yearly !== null && c.yearly > terms.rate * 1.4;
   return (
     <div className="capture even">
       <div className="stack">
@@ -170,7 +180,7 @@ function OfferReader() {
           ? <p className="note">{bn ? '“অফার পড়ুন” চাপলে শর্তগুলো এখানে বসবে; চাইলে বদলাতে পারবেন।' : 'Press “Read offer” and the terms land here; you can correct any of them.'}</p>
           : (
             <>
-              <div className="verdict">
+              {c.yearly === null ? <p className="note" role="alert"><Icon name="alert" size={16} /> {bn ? 'ফি ঋণের টাকার সমান বা বেশি। হাতে কিছুই আসবে না; সংখ্যাগুলো আবার দেখুন।' : 'The fee is as big as the loan, so nothing would reach you. Please check the numbers.'}</p> : <div className="verdict">
                 <Weight real={Number(c.yearly.toFixed(1))} told={terms.rate} tone={trap ? 'trap' : 'best'} />
                 <dl className="pair up">
                   <div><dt>{bn ? 'আসল বার্ষিক খরচ (আনুমানিক)' : 'True yearly cost (estimate)'}</dt><dd className={trap ? 'neg' : 'pos'}>{digits(`${c.yearly.toFixed(1)}%`, lang)}</dd></div>
@@ -178,7 +188,7 @@ function OfferReader() {
                   <div><dt>{bn ? 'মোট খরচ' : 'Total cost'}</dt><dd>{taka(c.total, lang)}</dd></div>
                   {trap && <div><Stamp kind="trap" land label={bn ? 'যা দেখায় তার চেয়ে বেশি' : 'Costs more than it looks'} /></div>}
                 </dl>
-              </div>
+              </div>}
               <div className="form four">
                 <NumField label={bn ? 'ঋণ' : 'Amount'} suffix="Tk" value={terms.amount} onChange={set('amount')} />
                 <NumField label={bn ? 'হার' : 'Rate'} suffix="%" value={terms.rate} onChange={set('rate')} />
@@ -215,7 +225,7 @@ function Murabaha() {
       </div>
       <div className="stack" aria-live="polite">
         <dl className="pair up">
-          <div><dt>{bn ? 'সমতুল্য বার্ষিক খরচ (আনুমানিক)' : 'Equivalent yearly cost (estimate)'}</dt><dd className="pos">{digits(`${c.yearly.toFixed(1)}%`, lang)}</dd></div>
+          <div><dt>{bn ? 'সমতুল্য বার্ষিক খরচ (আনুমানিক)' : 'Equivalent yearly cost (estimate)'}</dt><dd className="pos">{digits(`${(c.yearly ?? 0).toFixed(1)}%`, lang)}</dd></div>
           <div><dt>{bn ? 'মার্কআপ' : 'Markup'}</dt><dd>{taka(markupTk, lang)}</dd></div>
           <div><dt>{bn ? 'মাসিক কিস্তি' : 'Monthly'}</dt><dd>{taka(c.pay, lang)}</dd></div>
         </dl>

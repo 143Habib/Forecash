@@ -1,16 +1,16 @@
-import { Fragment, useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { Icon } from '../components/Icon';
 import { CashChart, type Series } from '../components/CashChart';
 import { Stamp } from '../components/Memo';
 import { Action, Figure, Row, SectionHead, Seg, ThumbBar, useWide } from '../components/Kit';
-import { RESERVE, dayDate, earlyAsk, eidPlan, planA, plans, project, realistic, type Movement } from '../data';
+import { RESERVE, START_CASH, dayDate, earlyAsk, eidPlan, planA, plans, realistic, type Movement } from '../data';
 import { digits, fmtDate, taka, useLang } from '../i18n';
 import { toast } from '../components/Toast';
 import { Fold } from '../components/Simple';
 import { live, useLive } from '../live';
 
 const DUE_DAY = 4; // Dhaka Fashion's invoice is due on 2 Dec; cash lands on day 4 at the earliest
-const onTime = project(realistic.map((m) => (m.label.startsWith('Dhaka Fashion') ? { ...m, day: DUE_DAY } : m)));
+const dhakaOn = (day: number) => realistic.map((m) => (m.label.startsWith('Dhaka Fashion') ? { ...m, day } : m));
 
 /** The forecast if the chosen customers pay early (or, for a new customer, pay part in advance). */
 function withAsks(ids: string[]): Movement[] {
@@ -25,10 +25,8 @@ function withAsks(ids: string[]): Movement[] {
   return moves;
 }
 const STEP_ICON = ['users', 'tear', 'bank'];
-// One scale for every view, so plan A is seen lifting the road and not just redrawing it.
-const ALL = [...project(realistic), ...project(planA), ...onTime];
-const DOMAIN: [number, number] = [Math.min(...ALL), Math.max(...ALL)];
-const gapOf = (ids: string[]) => Math.max(0, RESERVE - Math.min(...project(withAsks(ids))));
+const withPlanB = planA.filter((m) => !m.label.startsWith('Bank SME'));
+const low = (xs: number[]) => Math.min(...xs), gap = (xs: number[]) => Math.max(0, RESERVE - low(xs));
 
 export function Radar() {
   const { lang } = useLang();
@@ -37,15 +35,17 @@ export function Radar() {
   const accepted = s.plan;
   const [view, setView] = useState<'cases' | 'plan'>(accepted ? 'plan' : 'cases');
   const [late, setLate] = useState(8);
-  // What was recorded today, and any stock on order, moves every version of the month.
-  const base = project(accepted ? planA : realistic), shift = s.values.map((v, d) => v - base[d]);
-  const now = (xs: number[]) => xs.map((v, d) => v + shift[d]);
   const wide = useWide();
 
   const payDay = DUE_DAY + late;
-  const planned = now(project(planA)), plannedLow = Math.min(...planned);
-  const whatIf = now(useMemo(() => project(realistic.map((m) => (m.label.startsWith('Dhaka Fashion') ? { ...m, day: payDay } : m))), [payDay]));
-  const lowest = Math.min(...whatIf);
+  // What was recorded today, and any stock on order, moves every version of the month.
+  const planned = s.month(planA), plannedLow = low(planned), asIs = s.month(realistic), onTime = s.month(dhakaOn(DUE_DAY));
+  const partB = s.month(withPlanB), lowB = low(partB), closesB = gap(asIs) ? Math.round((1 - gap(partB) / gap(asIs)) * 100) : 100;
+  // One scale for every view, so plan A is seen lifting the road and not just redrawing it.
+  const all = [...asIs, ...planned, ...onTime], domain: [number, number] = [low(all), Math.max(...all)];
+  const dhakaPaid = !s.bills['Dhaka Fashion'].some((b) => !b.fresh);
+  const whatIf = s.month(dhakaOn(payDay));
+  const lowest = low(whatIf);
   const lowDay = whatIf.indexOf(lowest);
   const gapStart = whatIf.findIndex((v) => v < RESERVE);
   const gapEnd = whatIf.length - 1 - [...whatIf].reverse().findIndex((v) => v < RESERVE);
@@ -55,14 +55,17 @@ export function Radar() {
   const day = (d: number) => fmtDate(dayDate(d), lang);
 
   const series: Series[] = view === 'cases'
-    ? [{ name: bn ? `ঢাকা ফ্যাশন ${digits(late, lang)} দিন দেরিতে` : `Dhaka Fashion pays ${late} days late`, values: whatIf, color: 'var(--danger)' },
-      { name: bn ? 'সময়মতো দিলে' : 'If they paid on time', values: now(onTime), color: 'var(--muted)', dashed: true }]
+    ? dhakaPaid ? [{ name: bn ? 'এভাবে চললে' : 'If nothing changes', values: whatIf, color: 'var(--danger)' }]
+    : [{ name: late ? (bn ? `ঢাকা ফ্যাশন ${digits(late, lang)} দিন দেরিতে` : `Dhaka Fashion pays ${late} day${late > 1 ? 's' : ''} late`) : (bn ? 'ঢাকা ফ্যাশন সময়মতো দিলে' : 'Dhaka Fashion pays on time'), values: whatIf, color: 'var(--danger)' },
+      ...(late ? [{ name: bn ? 'সময়মতো দিলে' : 'If they paid on time', values: onTime, color: 'var(--muted)', dashed: true }] : [])]
     : [{ name: bn ? 'পরিকল্পনা A সহ' : 'With plan A', values: planned, color: 'var(--ok)' },
-      { name: bn ? 'পরিকল্পনা ছাড়া' : 'Without a plan', values: now(project(realistic)), color: 'var(--short)', dashed: true }];
+      { name: bn ? 'পরিকল্পনা ছাড়া' : 'Without a plan', values: asIs, color: 'var(--short)', dashed: true }];
 
-  const moved = shift.some((x) => x !== 0);
+  const same = s.cash === START_CASH && !s.extra.length && late === 8, closes = plannedLow >= RESERVE;
   const say = view === 'plan' && plannedLow >= RESERVE ? { en: `With plan A your lowest cash in the next thirty days is ${plannedLow.toLocaleString('en-IN')} taka. You stay above your safe limit.`, bn: 'পরিকল্পনা চালু আছে। আগামী ত্রিশ দিন আপনার ক্যাশ নিরাপদ সীমার ওপরে থাকবে।' }
-    : moved ? { en: `Your cash is lowest at ${lowest.toLocaleString('en-IN')} taka. Plan A closes the gap.`, bn: 'সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। পরিকল্পনাটি নিলে ঘাটতি মিটবে।' } : {
+    : view === 'cases' && !need ? { en: `Your lowest cash in the next thirty days is ${lowest.toLocaleString('en-IN')} taka. You stay above your safe limit.`, bn: 'আগামী ত্রিশ দিন আপনার ক্যাশ নিরাপদ সীমার ওপরে থাকবে।' }
+    : !closes ? { en: `Your cash drops below your safe limit. Plan A makes the gap smaller, but does not close all of it.`, bn: 'সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। পরিকল্পনাটি নিলে ঘাটতি কমবে, তবে পুরোটা মিটবে না।' }
+    : !same ? { en: `Your cash is lowest at ${lowest.toLocaleString('en-IN')} taka. Plan A closes the gap.`, bn: 'সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। পরিকল্পনাটি নিলে ঘাটতি মিটবে।' } : {
     en: `If Dhaka Fashion pays ${late} days late, your cash is lowest on ${dayDate(lowDay).toDateString()}, at ${Math.abs(lowest).toLocaleString('en-IN')} taka ${lowest < 0 ? 'in debt' : ''}. You would need ${need.toLocaleString('en-IN')} taka to keep your safe limit. Plan A closes the whole gap.`,
     bn: `ঢাকা ফ্যাশন ${digits(late, 'bn')} দিন দেরিতে দিলে ${day(lowDay)} ক্যাশ সবচেয়ে কম হবে। নিরাপদ সীমা ঠিক রাখতে ${taka(need, 'bn')} দরকার। পরিকল্পনা A পুরো ঘাটতি মেটায়।`,
   };
@@ -72,12 +75,14 @@ export function Radar() {
     return (
       <>
         <ol className={`plan-steps${i === 0 && accepted ? ' is-on' : ''}`}>
-          {(bn ? p.stepsBn : p.steps).map((t, k) => (
-            <li key={t} style={{ '--i': k } as CSSProperties}><span><Icon name={i === 0 && accepted ? 'check' : i === 1 && k === 2 ? 'alert' : STEP_ICON[k]} size={19} strokeWidth={2.1} /></span>{t}</li>
+          {(bn ? p.stepsBn : p.steps).map((x, k) => i === 1 && k === 2 ? (lowB < RESERVE
+            ? (bn ? `তবুও ${day(partB.indexOf(lowB))} নিরাপদ সীমার চেয়ে ${taka(RESERVE - lowB, lang)} কম থাকবে` : `Still ${taka(RESERVE - lowB, lang)} below the safe limit on ${day(partB.indexOf(lowB))}`)
+            : (bn ? 'এতেই ক্যাশ নিরাপদ সীমার ওপরে থাকে' : 'That alone keeps you above the safe limit')) : x).map((t, k) => (
+            <li key={t} style={{ '--i': k } as CSSProperties}><span><Icon name={i === 0 && accepted ? 'check' : i === 1 && k === 2 ? (lowB < RESERVE ? 'alert' : 'check') : STEP_ICON[k]} size={19} strokeWidth={2.1} /></span>{t}</li>
           ))}
         </ol>
         <dl className="pair">
-          <div><dt>{bn ? 'সর্বনিম্ন ব্যালেন্স' : 'Lowest balance'}</dt><dd className={(i ? p.lowest : plannedLow) >= RESERVE ? 'pos' : 'neg'}>{taka(i ? p.lowest : plannedLow, lang)}</dd></div>
+          <div><dt>{bn ? 'সর্বনিম্ন ব্যালেন্স' : 'Lowest balance'}</dt><dd className={(i ? lowB : plannedLow) >= RESERVE ? 'pos' : 'neg'}>{taka(i ? lowB : plannedLow, lang)}</dd></div>
           <div><dt>{bn ? 'খরচ' : 'Cost'}</dt><dd>{bn ? p.costBn : p.cost}</dd></div>
         </dl>
       </>
@@ -95,7 +100,7 @@ export function Radar() {
         </Figure>
 
         <section className="plate plan" data-tour="plan">
-          <SectionHead title={bn ? `পরিকল্পনা A: ${plans[0].titleBn}` : `Plan A: ${plans[0].title}`} note={<Stamp kind="best" label={bn ? 'পুরো ঘাটতি মেটায়' : 'Closes the whole gap'} />} />
+          <SectionHead title={bn ? `পরিকল্পনা A: ${plans[0].titleBn}` : `Plan A: ${plans[0].title}`} note={!gap(asIs) ? <Stamp kind="ok" label={bn ? 'এখন কোনো ঘাটতি নেই' : 'No gap to close now'} /> : closes ? <Stamp kind="best" label={bn ? 'পুরো ঘাটতি মেটায়' : 'Closes the whole gap'} /> : <Stamp kind="watch" label={bn ? 'ঘাটতির কিছুটা মেটায়' : 'Closes part of the gap'} />} />
           {planBody(0)}
         </section>
         {accepted
@@ -109,26 +114,26 @@ export function Radar() {
             <Seg small label={bn ? 'চার্টের ধরন' : 'Chart view'} value={view} onChange={setView}
               options={[{ id: 'cases', label: bn ? 'পূর্বাভাস' : 'Outlook' }, { id: 'plan', label: bn ? 'পরিকল্পনা A সহ' : 'With plan A' }]} />
           </SectionHead>
-          <CashChart series={series} domain={DOMAIN} markBreach={view === 'cases'} />
+          <CashChart series={series} domain={domain} markBreach={view === 'cases'} />
           <div className="legend">{series.map((x, k) => <span key={x.name}><i className={k ? 'dash' : ''} style={{ color: k ? x.color : undefined }} /> {x.name}</span>)}</div>
         </section>
 
         <div className="folds">
-          <Fold key={String(wide)} open={wide} icon="clock" title={bn ? 'গ্রাহক আরও দেরি করলে?' : 'What if a customer pays even later?'} meta={`${digits(late, lang)} ${bn ? 'দিন' : 'days'}`}>
-            <div className={`whatif${view === 'plan' ? ' off' : ''}`}>
+          <Fold key={String(wide)} open={wide} icon="clock" title={bn ? 'গ্রাহক আরও দেরি করলে?' : 'What if a customer pays even later?'} meta={dhakaPaid ? (bn ? 'পরিশোধ' : 'Paid') : `${digits(late, lang)} ${bn ? 'দিন' : late === 1 ? 'day' : 'days'}`}>
+            <div className={`whatif${view === 'plan' || dhakaPaid ? ' off' : ''}`}>
               <div className="slide-top"><label htmlFor="late">{bn ? 'ঢাকা ফ্যাশন কত দিন দেরিতে দেবে?' : 'How late will Dhaka Fashion pay?'}</label>
                 <output htmlFor="late">{digits(late, lang)} {bn ? 'দিন' : late === 1 ? 'day' : 'days'}</output></div>
-              <input id="late" className="slider" type="range" min={0} max={14} value={late} onChange={(e) => setLate(Number(e.target.value))} disabled={view === 'plan'}
-                style={{ '--v': late / 14 } as CSSProperties} aria-valuetext={bn ? `${digits(late, lang)} দিন দেরি` : `${late} days late`} />
+              <input id="late" className="slider" type="range" min={0} max={14} value={late} onChange={(e) => setLate(Number(e.target.value))} disabled={view === 'plan' || dhakaPaid}
+                style={{ '--v': late / 14 } as CSSProperties} aria-valuetext={bn ? `${digits(late, lang)} দিন দেরি` : `${late} day${late === 1 ? '' : 's'} late`} />
               <dl className="pair three" aria-live="polite">
                 <div><dt>{bn ? 'টাকা আসে' : 'Their Tk 80,000 lands'}</dt><dd>{day(payDay)}</dd></div>
-                <div><dt>{bn ? 'সবচেয়ে কম' : 'Lowest day'}</dt><dd className="neg">{day(lowDay)}</dd></div>
-                <div><dt>{bn ? 'নিরাপদ সীমার নিচে' : 'Below safe limit'}</dt><dd>{gapStart >= 0 ? `${day(gapStart)} – ${day(gapEnd)}` : '—'} <small>({digits(shortDays, lang)} {bn ? 'দিন' : 'days'})</small></dd></div>
+                <div><dt>{bn ? 'সবচেয়ে কম' : 'Lowest day'}</dt><dd className={need ? 'neg' : undefined}>{day(lowDay)}</dd></div>
+                <div><dt>{bn ? 'নিরাপদ সীমার নিচে' : 'Below safe limit'}</dt><dd>{gapStart >= 0 ? `${day(gapStart)} – ${day(gapEnd)}` : '—'} <small>({digits(shortDays, lang)} {bn ? 'দিন' : shortDays === 1 ? 'day' : 'days'})</small></dd></div>
               </dl>
-              <p className="note">{bn ? 'তারা সাধারণত ৮ দিন দেরিতে দেয়। স্লাইড করে দেখুন ক্যাশ কীভাবে বদলায়: ঘাটতি শেষ হয় রপ্তানি অর্ডারের টাকা এলে।' : 'They usually pay 8 days late. Slide to see how their delay moves your cash; the gap only closes when the export order pays.'}</p>
+              <p className="note">{dhakaPaid ? (bn ? 'ঢাকা ফ্যাশন টাকা দিয়ে দিয়েছে, তাই এখানে আর দেরির ভয় নেই।' : 'Dhaka Fashion has already paid, so there is no delay to worry about.') : bn ? 'তারা সাধারণত ৮ দিন দেরিতে দেয়। স্লাইড করে দেখুন ক্যাশ কীভাবে বদলায়: ঘাটতি শেষ হয় রপ্তানি অর্ডারের টাকা এলে।' : 'They usually pay 8 days late. Slide to see how their delay moves your cash; the gap only closes when the export order pays.'}</p>
             </div>
           </Fold>
-          <Fold icon="bank" title={bn ? 'ঋণ ছাড়া অন্য উপায়' : 'Another way, without a loan'} meta={bn ? '৬৪% মেটায়' : 'Closes 64%'}>
+          <Fold icon="bank" title={bn ? 'ঋণ ছাড়া অন্য উপায়' : 'Another way, without a loan'} meta={bn ? `${digits(closesB, lang)}% মেটায়` : `Closes ${closesB}%`}>
             <h3>{bn ? `পরিকল্পনা B: ${plans[1].titleBn}` : `Plan B: ${plans[1].title}`}</h3>
             {planBody(1)}
           </Fold>
@@ -148,10 +153,15 @@ function PlanAhead() {
   const [plan, setPlan] = useState<string[] | null>(null);
   const [done, setDone] = useState<string[]>([]);
   const day = (d: number, year = false) => fmtDate(dayDate(d), lang, year ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : undefined);
-  const before = gapOf([]);
-  const after = gapOf(pick);
-  const pct = Math.round(((before - after) / before) * 100);
-  const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 3 ? p : [...p, id]));
+  const s = useLive();
+  // Only people who still owe, and only what they still owe.
+  const asks = earlyAsk.map((a) => ({ ...a, amount: Math.min(a.amount, s.bills[a.who].filter((b) => !b.fresh).reduce((x, b) => x + b.amount, 0)) })).filter((a) => a.amount > 0);
+  const chosen = pick.filter((id) => asks.some((a) => a.id === id));
+  const before = gap(s.month(realistic));
+  const after = gap(s.month(withAsks(chosen)));
+  const pct = before ? Math.round(((before - after) / before) * 100) : 100;
+  const nDone = (plan ?? []).filter((id) => done.includes(id) || !asks.some((a) => a.id === id)).length;
+  const toggle = (id: string) => setPick(chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length >= 3 ? chosen : [...chosen, id]);
 
   const cost = eidPlan.costs.reduce((s, c) => s + c.amount, 0);
   const setAside = cost - eidPlan.extraSales;
@@ -168,9 +178,9 @@ function PlanAhead() {
           <>
             <p className="lead">{bn ? 'কাদের কাছে আগে টাকা চাইবেন? (সর্বোচ্চ ৩ জন)' : 'Who will you ask to pay early? (up to 3)'}</p>
             <ul className="rows">
-              {earlyAsk.map((a) => {
-                const on = pick.includes(a.id);
-                const full = !on && pick.length >= 3;
+              {asks.map((a) => {
+                const on = chosen.includes(a.id);
+                const full = !on && chosen.length >= 3;
                 return (
                   <li key={a.id} className={`row-item${on ? '' : ' is-off'}`}>
                     <label className="row-in pick">
@@ -184,30 +194,30 @@ function PlanAhead() {
             </ul>
             <div className="stack" aria-live="polite">
               <p className="lead">
-                {after === 0
+                {before === 0 ? (bn ? 'এখন কোনো ঘাটতি নেই।' : 'There is no gap right now.') : after === 0
                   ? <>{bn ? 'ঘাটতি ' : 'The gap of '}<b className="neg">{taka(before, lang)}</b>{bn ? ' পুরো মিটে যায়।' : ' closes completely.'}</>
                   : <>{bn ? 'ঘাটতি ' : 'The gap shrinks from '}<b className="neg">{taka(before, lang)}</b>{bn ? ' থেকে কমে ' : ' to '}<b className={after < before ? 'pos' : 'neg'}>{taka(after, lang)}</b>{bn ? ' হয়।' : '.'}</>}
               </p>
               <div className="meter" style={{ '--v': pct } as CSSProperties} role="img"
                 aria-label={bn ? `ঘাটতির ${digits(pct, lang)}% মেটে` : `${pct}% of the gap closed`}><i /></div>
-              <p className="note">{bn ? 'বাকিটা মেটাতে উপরের পরিকল্পনা A দেখুন। কাকে কী বলবেন, আপনিই ঠিক করেন।' : 'Plan A above covers the rest. You decide who to ask and how.'}</p>
-              <div className="act-row"><Action tone="quiet" icon="check" disabled={!pick.length} onClick={() => { setPlan(pick); setDone([]); }}>{bn ? 'এই পরিকল্পনা নিন' : 'Accept this plan'}</Action></div>
+              <p className="note">{after > 0 ? (bn ? 'বাকিটা মেটাতে পরিকল্পনা A দেখুন। ' : 'See plan A for the rest. ') : ''}{bn ? 'কাকে কী বলবেন, আপনিই ঠিক করেন।' : 'You decide who to ask and how.'}</p>
+              <div className="act-row"><Action tone="quiet" icon="check" disabled={!chosen.length} onClick={() => { setPlan(chosen); setDone([]); }}>{bn ? 'এই পরিকল্পনা নিন' : 'Accept this plan'}</Action></div>
             </div>
           </>
         )
         : (
           <>
-            <SectionHead title={bn ? `আদায়ের কাজ · ${digits(plan.length, lang)}টির ${digits(done.length, lang)}টি শেষ` : `Collection tasks · ${done.length} of ${plan.length} done`}>
+            <SectionHead title={bn ? `আদায়ের কাজ · ${digits(plan.length, lang)}টির ${digits(nDone, lang)}টি শেষ` : `Collection tasks · ${nDone} of ${plan.length} done`}>
               <Action tone="text" size="sm" onClick={() => setPlan(null)}>{bn ? 'পরিকল্পনা বদলান' : 'Change plan'}</Action>
             </SectionHead>
             <ul className="rows">
               {earlyAsk.filter((a) => plan.includes(a.id)).map((a) => {
-                const isDone = done.includes(a.id);
+                const isDone = done.includes(a.id) || !asks.some((x) => x.id === a.id);
                 return (
                   <Row key={a.id} icon={isDone ? 'check' : 'users'} tone={isDone ? 'good' : 'plain'} state={isDone ? 'done' : undefined}
                     title={bn ? `${a.nameBn}-এর কাছে ${taka(a.amount, lang)} চান` : `Ask ${a.name} for ${taka(a.amount, lang)}`}
                     sub={<>{bn ? `${day(a.to)}-এর মধ্যে` : `by ${day(a.to)}`} · {bn ? a.habitBn : a.habit}</>}
-                    action={isDone
+                    action={!asks.some((x) => x.id === a.id) ? undefined : isDone
                       ? <Action tone="text" size="sm" onClick={() => setDone((d) => d.filter((x) => x !== a.id))}>{bn ? 'ফেরান' : 'Undo'}</Action>
                       : <Action tone="quiet" size="sm" icon="check" onClick={() => setDone((d) => [...d, a.id])}>{bn ? 'শেষ হয়েছে' : 'Mark done'}</Action>} />
                 );

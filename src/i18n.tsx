@@ -30,8 +30,9 @@ const BN: Record<string, string> = {
 
 const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'en', setLang: () => {} });
 
-export function LangProvider({ children }: { children: ReactNode }) {
+export function LangProvider({ children, start }: { children: ReactNode; start?: Lang }) {
   const [lang, setLang] = useState<Lang>(() => {
+    if (start) return start;
     try { return localStorage.getItem('fc-lang') === 'bn' ? 'bn' : 'en'; } catch { return 'en'; }
   });
   useEffect(() => {

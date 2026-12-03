@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Listen, Stamp } from '../components/Memo';
 import { Action, Figure, Row, SectionHead, Seg } from '../components/Kit';
 import { Ico, digits, latin, type Bi } from '../components/FxBits';
-import { RESERVE, customers } from '../data';
-import { cashNow, live, useLive } from '../live';
-import { taka, useLang } from '../i18n';
+import { RESERVE, START_CASH, customers, dayDate, planA } from '../data';
+import { books, cashNow, live, useLive } from '../live';
+import { fmtDate, taka, useLang } from '../i18n';
 
 /* "Ask your books": canned answers looked up by keyword from the sample books. No AI, no server. */
 
@@ -28,11 +28,12 @@ const OUT_WORDS = /(dilam|khoroch|spent|paid|খরচ|দিলাম)/;
 
 function answer(raw: string): Answer {
   const s = latin(raw).toLowerCase();
-  const num = s.match(/\d[\d,]*/);
+  // The number that carries a unit is the money: "2 ta shirt 500 taka" means 500.
+  const num = s.match(/(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|lokkho|লাখ|লক্ষ|hajar|hazar|thousand|হাজার|k\b)/) ?? s.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:taka|tk|টাকা|৳)/) ?? s.match(/(?:tk|৳)\s*(\d[\d,]*(?:\.\d+)?)/) ?? s.match(/(\d[\d,]*(?:\.\d+)?)/);
 
   if (num && (IN_WORDS.test(s) || OUT_WORDS.test(s))) {
-    let amount = Number(num[0].replace(/,/g, ''));
-    if (amount < 1000 && /(hajar|হাজার|\dk\b)/.test(s)) amount *= 1000;
+    const unit = num[2] ?? '', amount = Math.round(Number(num[1].replace(/,/g, '')) * (/^(l|লা|লক)/.test(unit) ? 100_000 : unit ? 1000 : 1));
+    if (amount <= 0 || amount > 100_000_000) return { text: { en: 'I could not read the amount. Please say it again with the taka, like “500 taka sale”.', bn: 'টাকার অঙ্কটা বুঝতে পারিনি। আবার বলুন, যেমন “৫০০ টাকা বিক্রি”।' }, sources: [] };
     const dir = IN_WORDS.test(s) ? 'in' : 'out';
     return {
       text: { en: 'I made a draft record from your words. Check it, then tap Save.', bn: 'আপনার কথা থেকে একটি খসড়া হিসাব বানিয়েছি। দেখে নিয়ে সংরক্ষণ চাপুন।' },
@@ -42,29 +43,38 @@ function answer(raw: string): Answer {
   }
 
   if (/(karim|করিম|friday|shukro|শুক্র|fabric|কাপড়)/.test(s)) {
-    const after = cashNow() - 5_000 - 420_000;
+    const b = books(), after = cashNow() - 5_000 - 420_000, low = Math.min(...b.month(planA)), dhaka = b.owed['Dhaka Fashion'];
+    if (after >= RESERVE || b.plan) return {
+      text: after >= RESERVE
+        ? { en: `Yes. Paying ${T(420_000).en} on Fri 4 Dec leaves you ${T(after).en}, above your safe limit.`, bn: `হ্যাঁ। শুক্রবার ৪ ডিসেম্বর ${T(420_000).bn} দিলেও হাতে ${T(after).bn} থাকবে, নিরাপদ সীমার ওপরে।` }
+        : { en: `Half of it. Plan A is on: pay ${T(210_000).en} on Fri 4 Dec and ${T(210_000).en} on 24 Dec. Your lowest cash in 30 days is then ${T(b.lowest).en}.`, bn: `অর্ধেক। পরিকল্পনা A চালু আছে: শুক্রবার ৪ ডিসেম্বর ${T(210_000).bn} আর ২৪ ডিসেম্বর ${T(210_000).bn} দিন। ৩০ দিনে সবচেয়ে কম ক্যাশ থাকবে ${T(b.lowest).bn}।` },
+      sources: [{ en: `Karim Textile fabric bill · due Fri 4 Dec · ${T(420_000).en}`, bn: `করিম টেক্সটাইলের কাপড়ের বিল · শুক্র ৪ ডিসে · ${T(420_000).bn}` }, { en: `Cash in hand · Sat 28 Nov · ${T(cashNow()).en}`, bn: `হাতের ক্যাশ · শনি ২৮ নভে · ${T(cashNow()).bn}` }],
+    };
+    const fix = low >= RESERVE;
     return {
       text: {
-        en: `Not in full. Paying ${T(420_000).en} on Fri 4 Dec takes your cash to ${T(after).en}, which is ${T(RESERVE - after).en} below your safe limit. Plan A works: collect Dhaka Fashion early, pay Karim Textile in two halves (4 Dec and 24 Dec) and take the bank SME loan. Your lowest cash is then ${T(118_000).en}.`,
-        bn: `পুরোটা না। শুক্রবার ৪ ডিসেম্বর ${T(420_000).bn} দিলে ক্যাশ হবে ${T(after).bn}, নিরাপদ সীমার চেয়ে ${T(RESERVE - after).bn} কম। পরিকল্পনা A কাজ করবে: ঢাকা ফ্যাশনের টাকা আগে আদায়, করিম টেক্সটাইলকে দুই ভাগে (৪ ও ২৪ ডিসেম্বর) দেওয়া আর ব্যাংকের এসএমই ঋণ। তখন সবচেয়ে কম ক্যাশ থাকবে ${T(118_000).bn}।`,
+        en: `Not in full. Paying ${T(420_000).en} on Fri 4 Dec takes your cash to ${T(after).en}, which is ${T(RESERVE - after).en} below your safe limit. Plan A ${fix ? 'works' : 'helps'}: ${dhaka ? 'collect Dhaka Fashion early, ' : ''}pay Karim Textile in two halves (4 Dec and 24 Dec) and take the bank SME loan. Your lowest cash is then ${T(low).en}.`,
+        bn: `পুরোটা না। শুক্রবার ৪ ডিসেম্বর ${T(420_000).bn} দিলে ক্যাশ হবে ${T(after).bn}, নিরাপদ সীমার চেয়ে ${T(RESERVE - after).bn} কম। পরিকল্পনা A ${fix ? 'কাজ করবে' : 'কাজে দেবে'}: ${dhaka ? 'ঢাকা ফ্যাশনের টাকা আগে আদায়, ' : ''}করিম টেক্সটাইলকে দুই ভাগে (৪ ও ২৪ ডিসেম্বর) দেওয়া আর ব্যাংকের এসএমই ঋণ। তখন সবচেয়ে কম ক্যাশ থাকবে ${T(low).bn}।`,
       },
       sources: [
         { en: `Karim Textile fabric bill · due Fri 4 Dec · ${T(420_000).en}`, bn: `করিম টেক্সটাইলের কাপড়ের বিল · শুক্র ৪ ডিসে · ${T(420_000).bn}` },
         { en: `Cash count · Sat 28 Nov · ${T(cashNow()).en}`, bn: `ক্যাশ গণনা · শনি ২৮ নভে · ${T(cashNow()).bn}` },
-        { en: `Dhaka Fashion due · ${T(80_000).en} · usually 8 days late`, bn: `ঢাকা ফ্যাশনের বাকি · ${T(80_000).bn} · সাধারণত ৮ দিন দেরি` },
+        ...(dhaka ? [{ en: `Dhaka Fashion due · ${T(dhaka).en} · usually 8 days late`, bn: `ঢাকা ফ্যাশনের বাকি · ${T(dhaka).bn} · সাধারণত ৮ দিন দেরি` }] : []),
       ],
     };
   }
 
   if (/(owe|baki|বাকি|পাওনা|due|dhaka fashion|nupur)/.test(s)) {
-    const total = customers.reduce((n, c) => n + c.due, 0);
-    const top = [...customers].sort((a, b) => b.due - a.due)[0];
+    const b = books(), total = b.owedAll, owing = customers.filter((c) => b.owed[c.name] > 0).sort((x, y) => b.owed[y.name] - b.owed[x.name]);
+    if (!owing.length) return { text: { en: 'Nobody owes you anything right now.', bn: 'এখন কারও কাছে কোনো বাকি নেই।' }, sources: [] };
+    const top = owing[0], tk = T(b.owed[top.name]), on = (c: typeof top, l: 'en' | 'bn', month: 'short' | 'long' = 'short') => fmtDate(dayDate(c.dueDay), l, { day: 'numeric', month });
+    const old = b.bills['Nupur Boutique'].filter((x) => x.dayOff < 0).reduce((n, x) => n + x.amount, 0);
     return {
       text: {
-        en: `${top.name} owes you the most: ${T(top.due).en}, due ${top.dueOn}. In all, customers owe you ${T(total).en}. The one to chase now is Nupur Boutique: ${T(35_000).en}, 12 days late.`,
-        bn: `সবচেয়ে বেশি বাকি লোটাস অ্যাপারেলের কাছে: ${T(top.due).bn}, ২৩ ডিসেম্বর দেওয়ার কথা। সব মিলিয়ে গ্রাহকদের কাছে ${T(total).bn} বাকি। এখনই তাগাদা দেওয়ার মতো নুপুর বুটিক: ${T(35_000).bn}, ১২ দিন দেরি।`,
+        en: `${top.name} owes you the most: ${tk.en}, due ${on(top, 'en')}. In all, customers owe you ${T(total).en}. ${old ? `The one to chase now is Nupur Boutique: ${T(old).en}, 12 days late.` : 'Nobody is late.'}`,
+        bn: `সবচেয়ে বেশি বাকি ${top.nameBn}ের কাছে: ${tk.bn}, ${on(top, 'bn', 'long')} দেওয়ার কথা। সব মিলিয়ে গ্রাহকদের কাছে ${T(total).bn} বাকি। ${old ? `এখনই তাগাদা দেওয়ার মতো নুপুর বুটিক: ${T(old).bn}, ১২ দিন দেরি।` : 'কেউ দেরিতে নেই।'}`,
       },
-      sources: customers.map((c) => ({ en: `${c.name} · ${T(c.due).en} · due ${c.dueOn}`, bn: `${c.name} · ${T(c.due).bn} · ${c.dueOn}` })),
+      sources: owing.map((c) => ({ en: `${c.name} · ${T(b.owed[c.name]).en} · due ${on(c, 'en')}`, bn: `${c.nameBn} · ${T(b.owed[c.name]).bn} · ${on(c, 'bn')}` })),
     };
   }
 
@@ -84,8 +94,8 @@ function answer(raw: string): Answer {
   if (/(cash|ক্যাশ|taka|টাকা|koto|kto|কত|নগদ|balance|hand|hate)/.test(s)) {
     return {
       text: {
-        en: `You have ${T(cashNow()).en} in hand today. That is ${T(cashNow() - RESERVE).en} above your safe limit of ${T(RESERVE).en}. Careful: the Karim Textile bill on Fri 4 Dec is bigger than all of it.`,
-        bn: `আজ হাতে ${T(cashNow()).bn} আছে। এটা আপনার নিরাপদ সীমা ${T(RESERVE).bn}-এর চেয়ে ${T(cashNow() - RESERVE).bn} বেশি। সাবধান: শুক্রবার ৪ ডিসেম্বর করিম টেক্সটাইলের বিল এর চেয়েও বড়।`,
+        en: `You have ${T(cashNow()).en} in hand today. That is ${T(Math.abs(cashNow() - RESERVE)).en} ${cashNow() >= RESERVE ? 'above' : 'below'} your safe limit of ${T(RESERVE).en}.${cashNow() < 420_000 ? ' Careful: the Karim Textile bill on Fri 4 Dec is bigger than all of it.' : ''}`,
+        bn: `আজ হাতে ${T(cashNow()).bn} আছে। এটা আপনার নিরাপদ সীমা ${T(RESERVE).bn}-এর চেয়ে ${T(Math.abs(cashNow() - RESERVE)).bn} ${cashNow() >= RESERVE ? 'বেশি' : 'কম'}।${cashNow() < 420_000 ? ' সাবধান: শুক্রবার ৪ ডিসেম্বর করিম টেক্সটাইলের বিল এর চেয়েও বড়।' : ''}`,
       },
       sources: [
         { en: `Cash count · Sat 28 Nov · ${T(cashNow()).en}`, bn: `ক্যাশ গণনা · শনি ২৮ নভে · ${T(cashNow()).bn}` },
@@ -114,6 +124,7 @@ export function Assistant() {
   const bn = lang === 'bn';
   const pick = (b: Bi) => (bn ? b.bn : b.en);
 
+  const { cash } = useLive();
   const [msgs, setMsgs] = useState<Msg[]>([GREETING]);
   const [q, setQ] = useState('');
   const [talk, setTalk] = useState(false);
@@ -155,8 +166,9 @@ export function Assistant() {
   return (
     <div className="page cols ask">
       <div className="col-a">
-        <Figure label={bn ? 'আজ হাতে ক্যাশ' : 'Cash in hand today'} value={useLive().cash}
-          say={{ en: 'You have one lakh fifty thousand taka in hand. Ask me about cash, dues, bills or loans, by typing or by voice.', bn: 'আপনার হাতে এক লাখ পঞ্চাশ হাজার টাকা আছে। ক্যাশ, বাকি, বিল বা ঋণ নিয়ে লিখে বা বলে জিজ্ঞেস করুন।' }} />
+        <Figure label={bn ? 'আজ হাতে ক্যাশ' : 'Cash in hand today'} value={cash}
+          say={cash === START_CASH ? { en: 'You have one lakh fifty thousand taka in hand. Ask me about cash, dues, bills or loans, by typing or by voice.', bn: 'আপনার হাতে এক লাখ পঞ্চাশ হাজার টাকা আছে। ক্যাশ, বাকি, বিল বা ঋণ নিয়ে লিখে বা বলে জিজ্ঞেস করুন।' }
+            : { en: `You have ${cash.toLocaleString('en-IN')} taka in hand. Ask me about cash, dues, bills or loans, by typing or by voice.`, bn: 'ক্যাশ, বাকি, বিল বা ঋণ নিয়ে লিখে বা বলে জিজ্ঞেস করুন।' }} />
         <section className="sec">
           <SectionHead title={bn ? 'চেপে জিজ্ঞেস করুন' : 'Tap to ask'} />
           <ul className="rows plate" aria-label={bn ? 'প্রস্তাবিত প্রশ্ন' : 'Suggested questions'}>
@@ -240,7 +252,7 @@ function DraftCard({ draft, state, set }: { draft: Draft; state?: 'saved' | 'gon
         <dt>{bn ? 'আপনার কথা' : 'Your words'}</dt><dd>“{draft.quote}”</dd>
       </dl>
       {state === 'saved' ? (
-        <><Stamp kind="saved" land /><p className="note">{bn ? 'নমুনা মাত্র: শুধু এই স্ক্রিনে সংরক্ষিত, আসল খাতায় নয়।' : 'Sample only: saved on this screen, not to real books.'}</p></>
+        <><Stamp kind="saved" land /><p className="note">{bn ? 'নমুনা মাত্র: এই নমুনা খাতায় উঠেছে, আসল খাতায় নয়।' : 'Sample only: kept in the sample books, not in real ones.'}</p></>
       ) : (
         <div className="act-row">
           <Action size="sm" icon="check" onClick={() => set('saved')}>{bn ? 'সংরক্ষণ' : 'Save'}</Action>

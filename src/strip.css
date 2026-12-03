@@ -1,0 +1,38 @@
+/* The 30-day strip, used on the landing page and in the app. */
+.strip { --dx: 5px; --up: linear-gradient(180deg, #35dc88, #158f54); --up-t: #a9f7cd; --up-s: #0c5e37; --dn: linear-gradient(180deg, #96304a, #dd5a73); --dn-t: #e98a9c; --dn-s: #6b1a30; display: flex; flex-direction: column; gap: 12px; }
+.strip .strip-read { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 2px 16px; align-items: baseline; min-height: 0; }
+.strip .strip-day { min-width: 5.6em; font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.strip .strip-state { font-size: 15px; font-weight: 600; justify-self: start; }
+.strip .strip-why { grid-column: 1 / -1; display: flex; gap: 14px; min-height: 22px; color: var(--muted); font-size: 15px; line-height: 22px; }
+.strip .strip-why b { font-weight: 640; color: var(--ink); }
+.strip .strip-why b.pos { color: var(--neon-ink); }
+.strip .stubs { --lab: 28px; --gut: 0px; display: grid; gap: 0; height: 250px; margin: 8px calc(var(--dx)) 0 0; padding-bottom: var(--lab); touch-action: pan-y; }
+.strip .stubs:focus-visible { outline-offset: 6px; }
+.strip .stub { padding-right: calc(var(--dx) + 3px); cursor: ew-resize; }
+.strip .stub i { left: 0; right: calc(var(--dx) + 3px); border-radius: 0; background: var(--up); box-shadow: none; transition: filter .18s, height .3s var(--ease), bottom .3s var(--ease); animation: none; filter: saturate(.92) brightness(.9); }
+.strip .stub.neg i { background: var(--dn); box-shadow: none; }
+.strip .stub.neg:not(.debt) i { background: linear-gradient(180deg, #e8b04c, #a3701b); }
+.strip .stub i::before, .strip .stub i::after { content: ''; position: absolute; }
+.strip .stub i::before { left: 0; right: 0; bottom: 100%; height: var(--dx); background: var(--up-t); transform: skewX(-45deg); transform-origin: 0 100%; }
+.strip .stub i::after { left: 100%; top: 0; bottom: 0; width: var(--dx); background: var(--up-s); transform: skewY(-45deg); transform-origin: 0 0; }
+.strip .stub.neg i::before { background: var(--dn-t); }
+.strip .stub.neg i::after { background: var(--dn-s); }
+.strip .stub.on i, .strip .stub.neg.on i { filter: brightness(1.16); box-shadow: none; outline: 0; }
+.strip .stub.on::before { content: ''; display: block; position: absolute; z-index: 3; left: calc((100% - var(--dx) - 3px) / 2); top: 0; bottom: calc(var(--lab) * -1 + 24px); width: 1px; background: var(--ink); opacity: .55; }
+.strip .stub small { left: calc((100% - 3px) / 2); bottom: calc(var(--lab) * -1 + 2px); font-family: var(--sans); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.strip .stub.on small { color: var(--ink); font-weight: 700; }
+.strip .zero-line { border-top: 1px solid var(--edge-2); z-index: 0; right: calc(var(--dx) * -1); }
+.strip .res-line { left: 0; right: calc(var(--dx) * -1); border-top: 1.5px dashed rgba(var(--danger-rgb), .8); }
+.strip .res-line em { left: calc(var(--lx) * 100% + 10px); bottom: 5px; width: auto; white-space: nowrap; font-family: var(--sans); font-size: 14px; font-weight: 560; color: var(--danger); }
+.strip .res-line em b { display: inline; font-weight: 680; }
+.strip-marks { position: relative; height: 34px; margin-right: var(--dx); }
+.strip-marks button { position: absolute; top: 0; translate: -50% 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--ctl); color: var(--neon-ink); transition: background-color .18s, color .18s, scale .2s var(--ease); }
+.strip-marks button::after { content: ''; position: absolute; inset: -6px; }
+.strip-marks .out { color: var(--danger); }
+.strip-marks .on { background: rgba(var(--neon-rgb), .18); scale: 1.12; }
+.strip-marks .out.on { background: rgba(var(--danger-rgb), .18); }
+@media (max-width: 759px) {
+  .strip { --dx: 3px; } .strip .strip-read { grid-template-columns: auto minmax(0, 1fr); } .strip .strip-day { min-width: 0; grid-column: 1; align-self: center; } .strip .strip-val { grid-column: 2; justify-self: end; font-size: 26px; } .strip .strip-state { grid-column: 1 / -1; } .strip .strip-why { flex-wrap: wrap; min-height: 44px; gap: 0 14px; } .strip .stubs { height: 200px; } .strip .stub { padding-right: 4px; } .strip .stub i { right: 4px; } .strip .stub.on::before { left: calc((100% - 4px) / 2); } .strip .stub small { display: none; } .strip .stub:nth-child(7n + 3) small { display: block; } .strip-marks { height: 36px; }
+}
+/* the taka sign beside a large number */
+.strip .cur { font-style: normal; font-size: .58em; font-weight: 600; letter-spacing: 0; margin-right: .28em; opacity: .8; }

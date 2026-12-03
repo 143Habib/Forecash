@@ -1,11 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { App, isAppRoute, loadApp } from './App';
 import { LangProvider } from './i18n';
 import { ThemeProvider } from './theme';
 import './styles.css';
-import './app.css';
-import './live.css';
+import './strip.css';
+
+if (isAppRoute()) await loadApp(true);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -6,6 +6,7 @@ import { Action, Picto } from './Kit';
 import { Money, Stamp } from './Memo';
 import { toast } from './Toast';
 import { agentSuggestions } from '../data';
+import { books, live } from '../live';
 import { digits, taka, useLang } from '../i18n';
 
 export function Fold({ icon, title, meta, open = false, children }: { icon?: string; title: string; meta?: ReactNode; open?: boolean; children: ReactNode }) {
@@ -18,6 +19,10 @@ export function Fold({ icon, title, meta, open = false, children }: { icon?: str
 }
 
 /* ---------- Today's decisions, one card at a time: press a button, or push the card off the pile ---------- */
+// A card about a customer disappears once that customer has paid.
+const ABOUT: Record<string, string> = { a1: 'Dhaka Fashion', a2: 'Nupur Boutique' };
+const waiting = () => agentSuggestions.filter((x) => !ABOUT[x.id] || books().bills[ABOUT[x.id]].some((b) => !b.fresh));
+
 export function DecisionDeck() {
   const { lang } = useLang();
   const bn = lang === 'bn';
@@ -26,11 +31,14 @@ export function DecisionDeck() {
   const [yes, setYes] = useState(0);
   const card = useRef<HTMLElement>(null);
   const from = useRef<number | null>(null);
-  const n = agentSuggestions.length;
+  const [cards, setCards] = useState(waiting);
+  const n = cards.length;
   const decide = (v: 'yes' | 'no') => {
     if (out) return;
     setOut(v); if (v === 'yes') setYes((y) => y + 1);
-    toast(v === 'yes' ? (bn ? 'ঠিক আছে · শুধু নমুনা: কিছু পাঠানো হয়নি' : 'Done · sample only: nothing was sent') : (bn ? 'পরে আবার দেখাব' : 'We will ask again later'));
+    const paid = v === 'yes' && cards[i].id === 'a2' ? live.gotPaid('Nupur Boutique', books().bills['Nupur Boutique'].filter((b) => !b.fresh).map((b) => b.id)) : 0;
+    if (paid) toast(bn ? 'নুপুর বুটিকের বাকি পরিশোধ চিহ্নিত' : 'Nupur Boutique’s due is marked paid', () => live.undo(paid));
+    else toast(v === 'yes' ? (bn ? 'ঠিক আছে · শুধু নমুনা: কিছু পাঠানো হয়নি' : 'Done · sample only: nothing was sent') : (bn ? 'পরে আবার দেখাব' : 'We will ask again later'));
     setTimeout(() => { setI((x) => x + 1); setOut(null); }, 300);
   };
   const push = (x: number | null) => {
@@ -52,13 +60,13 @@ export function DecisionDeck() {
       <div className="deck-done plate">
         <span className="deck-ic"><Icon name="check" size={24} strokeWidth={2.4} /></span>
         <div><b>{bn ? 'আজকের কাজ শেষ' : 'All done for today'}</b><p>{bn ? `${digits(yes, lang)}টিতে হ্যাঁ বলেছেন।` : `You said yes to ${yes} of ${n}.`}</p></div>
-        <Action tone="text" onClick={() => { setI(0); setYes(0); }}>{bn ? 'আবার দেখুন' : 'Go again'}</Action>
+        <Action tone="text" onClick={() => { setCards(waiting()); setI(0); setYes(0); }}>{bn ? 'আবার দেখুন' : 'Go again'}</Action>
       </div>
     );
   }
   return (
     <div className="deck" aria-live="polite">
-      {agentSuggestions.slice(i, i + 3).map((s, k) => (
+      {cards.slice(i, i + 3).map((s, k) => (
         <article key={s.id} ref={k === 0 ? card : undefined} className={`deck-card${k === 0 && out ? ` out-${out}` : ''}`} style={{ '--k': k } as CSSProperties} aria-hidden={k > 0} {...(k === 0 ? drag : {})}>
           <div className="deck-top"><span className="deck-ic"><Icon name={s.icon} size={24} /></span><span className="deck-n">{digits(i + k + 1, lang)} / {digits(n, lang)}</span></div>
           <h3>{bn ? s.titleBn : s.title}</h3>

@@ -35,12 +35,12 @@ export function Payroll() {
   const salaries = active.reduce((n, s) => n + s.salary, 0);
   const bonuses = active.reduce((n, s) => n + s.bonus, 0);
   const dueNow = salaries + bonuses;
-  const pctNum = Math.max(0, Math.min(200, Number(latin(pct)) || 0));
+  const pctNum = Math.max(0, Math.min(200, Number(pct) || 0));
   const bonusPreview = active.reduce((n, s) => n + Math.round((s.salary * pctNum) / 100), 0);
   const bonusAdded = bonuses > 0;
 
   const set = (id: string, patch: Partial<Staff>) => setStaff((ss) => ss.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-  const addBonus = () => { setStaff((ss) => ss.map((s) => (s.left ? s : { ...s, bonus: Math.round((s.salary * pctNum) / 100) }))); setPaid(null); };
+  const addBonus = () => { setStaff((ss) => ss.map((s) => (s.left ? s : { ...s, bonus: Math.round((s.salary * pctNum) / 100) }))); };
   const slip = staff.find((s) => s.id === slipId) ?? staff[0];
   const yearTotal = slip.salary * 11 + slip.salary * EARLIER_BONUS_SHARE + slip.bonus;
 
@@ -71,8 +71,8 @@ export function Payroll() {
                   <span className="sr">{x.left ? (bn ? 'চলে গেছেন' : 'Left') : paid !== null ? (bn ? 'পরিশোধ' : 'Paid') : (bn ? 'বাকি' : 'Due')}</span>
                 </div>
                 {x.left
-                  ? <Action tone="text" size="sm" onClick={() => set(x.id, { left: false })}>{bn ? 'ফিরিয়ে আনুন' : 'Undo'}</Action>
-                  : <Action tone="text" size="sm" label={`${bn ? x.nameBn : x.name}: ${bn ? 'চলে গেছেন' : 'mark as left'}`} onClick={() => { set(x.id, { left: true, bonus: 0 }); setPaid(null); }}>{bn ? 'চলে গেছেন' : 'Mark as left'}</Action>}
+                  ? <Action tone="text" size="sm" disabled={paid !== null} onClick={() => set(x.id, { left: false })}>{bn ? 'ফিরিয়ে আনুন' : 'Undo'}</Action>
+                  : <Action tone="text" size="sm" disabled={paid !== null} label={`${bn ? x.nameBn : x.name}: ${bn ? 'চলে গেছেন' : 'mark as left'}`} onClick={() => set(x.id, { left: true, bonus: 0 })}>{bn ? 'চলে গেছেন' : 'Mark as left'}</Action>}
               </li>
             );
           })}
@@ -86,15 +86,15 @@ export function Payroll() {
         {paid !== null && <p className="note">{bn ? 'নমুনা মাত্র: শুধু এই স্ক্রিনে লেখা হয়েছে। কর্মীদের আপনি নিজে দিন; Forecash কখনো টাকা পাঠায় না।' : 'Sample only: booked on this screen. Pay your staff yourself; Forecash never moves money.'}</p>}
       </section>
 
-      {paid === null && <ThumbBar><Action size="lg" block icon="coins" disabled={dueNow === 0} onClick={() => setPaid(dueNow)}>{bn ? `বেতন দিন · ${taka(dueNow, lang)}` : `Pay salaries · ${taka(dueNow, lang)}`}</Action></ThumbBar>}
+      {paid === null && <ThumbBar><Action size="lg" block icon="coins" disabled={dueNow === 0} onClick={() => setPaid(dueNow)}>{bn ? `বেতন দেওয়া হয়েছে · ${taka(dueNow, lang)}` : `Mark salaries paid · ${taka(dueNow, lang)}`}</Action></ThumbBar>}
 
       <div className="folds two">
         <Fold key={`b${wide}`} open={wide} icon="star" title={bn ? 'সবার জন্য ঈদ বোনাস' : 'Eid bonus for everyone'} meta={taka(bonusPreview, lang)}>
           <div className="field">
             <label htmlFor="pct">{bn ? 'মাসিক বেতনের কত শতাংশ?' : 'What percent of monthly salary?'}</label>
             <span className="inline">
-              <span className="with-unit"><input id="pct" className="input" inputMode="numeric" value={pct} onChange={(e) => setPct(e.target.value)} /><b>%</b></span>
-              {['50', '100'].map((x) => <button key={x} type="button" className="chip" aria-pressed={latin(pct) === x} onClick={() => setPct(x)}>{digits(x, bn)}%</button>)}
+              <span className="with-unit"><input id="pct" className="input" inputMode="numeric" value={digits(pct, bn)} onChange={(e) => setPct(latin(e.target.value).replace(/\D/g, '').slice(0, 3))} /><b>%</b></span>
+              {['50', '100'].map((x) => <button key={x} type="button" className="chip" aria-pressed={pct === x} onClick={() => setPct(x)}>{digits(x, bn)}%</button>)}
             </span>
           </div>
           <ul className="rows">
@@ -103,9 +103,10 @@ export function Payroll() {
           <div className="act-row between">
             <span>{bn ? 'মোট বোনাস' : 'Total bonus'} <b>{taka(bonusPreview, lang)}</b></span>
             {bonusAdded
-              ? <Action tone="quiet" icon="x" onClick={() => setStaff((ss) => ss.map((x) => ({ ...x, bonus: 0 })))}>{bn ? 'বোনাস সরান' : 'Remove bonus'}</Action>
-              : <Action tone="quiet" icon="add" disabled={bonusPreview === 0} onClick={addBonus}>{bn ? 'পরের বেতনে যোগ করুন' : 'Add to next pay'}</Action>}
+              ? <Action tone="quiet" icon="x" disabled={paid !== null} onClick={() => setStaff((ss) => ss.map((x) => ({ ...x, bonus: 0 })))}>{bn ? 'বোনাস সরান' : 'Remove bonus'}</Action>
+              : <Action tone="quiet" icon="add" disabled={bonusPreview === 0 || paid !== null} onClick={addBonus}>{bn ? 'পরের বেতনে যোগ করুন' : 'Add to next pay'}</Action>}
           </div>
+          {paid !== null && <p className="note">{bn ? 'এ মাসের বেতন দেওয়া হয়ে গেছে। বদলাতে চাইলে আগে “ফিরিয়ে নিন” চাপুন।' : 'This month is already paid. To change it, press Undo on the salary line first.'}</p>}
         </Fold>
 
         <Fold key={`s${wide}`} open={wide} icon="eye" title={bn ? 'বেতন স্লিপ: কর্মী যা দেখেন' : 'Payslip: what the employee sees'}>

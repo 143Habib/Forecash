@@ -1,5 +1,6 @@
 import { cashNow } from '../live';
 import { useContext, createContext, useEffect, useState, type ReactNode } from 'react';
+import { canGetApp, openGetApp } from '../components/GetApp';
 import { Stamp } from '../components/Memo';
 import { Action, Figure, Row, SectionHead, Seg, useWide } from '../components/Kit';
 import { Ico, Sample, SettingRow, Switch, digits, latin, useFlash, type Bi } from '../components/FxBits';
@@ -30,6 +31,15 @@ const SECTIONS: { id: string; icon: string; label: Bi }[] = [
 
 const CODES = ['7Q2K-91XD', 'M4TR-06HP', 'Z8VC-3L2N', 'B5QW-77FE', 'H1JD-K94S', 'R6PX-2YMA', 'U3NG-58CT', 'W9EL-0DZB'];
 
+/** 21:00 as people say it: 9 pm, or রাত ৯টা. */
+function clock(t: string, bn: boolean): string {
+  const [h, m] = t.split(':').map(Number);
+  if (Number.isNaN(h)) return '—';
+  const h12 = h % 12 || 12, mm = m ? `:${String(m).padStart(2, '0')}` : '';
+  if (!bn) return `${h12}${mm} ${h < 12 ? 'am' : 'pm'}`;
+  return `${h < 4 || h >= 20 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকেল' : 'সন্ধ্যা'} ${digits(`${h12}${mm}`, true)}${m ? '' : 'টা'}`;
+}
+
 const Open = createContext<{ id: string | null; set: (id: string | null) => void }>({ id: 'profile', set: () => {} });
 
 // Wide screens show the list on the left and one section beside it; phones open the section in place.
@@ -54,10 +64,10 @@ export function Settings() {
   const [flash, show] = useFlash();
 
   // business profile
-  const [name, setName] = useState(business.name);
-  const [city, setCity] = useState(business.city);
+  const [typedName, setName] = useState<string | null>(null), name = typedName ?? (bn ? business.nameBn : business.name);
+  const [typedCity, setCity] = useState<string | null>(null), city = typedCity ?? (bn ? business.cityBn : business.city);
   const [reserve, setReserve] = useState(String(RESERVE));
-  const reserveNum = Math.max(0, Number(latin(reserve).replace(/[,\s]/g, '')) || 0);
+  const reserveNum = Number(reserve) || 0;
 
   // team
   const [team, setTeam] = useState<Member[]>([
@@ -72,7 +82,7 @@ export function Settings() {
   // currency
   const [usd, setUsd] = useState(false);
   const [rate, setRate] = useState('122');
-  const rateNum = Number(latin(rate)) || 0;
+  const rateNum = Number(rate) || 0;
   const usdText = (tk: number) => (rateNum > 0 ? `≈ $${digits(Math.round(tk / rateNum).toLocaleString('en-US'), bn)}` : '');
 
   // security
@@ -117,6 +127,8 @@ export function Settings() {
         {twoStep ? <Stamp kind="signed" land label={bn ? 'সুরক্ষিত' : 'Protected'} /> : <Stamp kind="watch" land label={bn ? 'দুই-ধাপ চালু করুন' : 'Turn on 2-step'} />}
       </Figure>
 
+      {canGetApp() && <Action tone="quiet" icon="download" onClick={openGetApp}>{bn ? 'ফোনে অ্যাপ নামান' : 'Get the app on your phone'}</Action>}
+
       <div className="set-grid">
       {wide && <nav className="set-nav" aria-label={bn ? 'সেটিংসের অংশ' : 'Settings sections'}>
         {SECTIONS.map((x) => <button key={x.id} className="tab" aria-current={openId === x.id ? 'true' : undefined} onClick={() => setOpenId(x.id)}><Ico name={x.icon} /> <span>{pick(x.label)}</span></button>)}
@@ -128,7 +140,7 @@ export function Settings() {
           <label className="field"><span>{bn ? 'শহর' : 'City'}</span><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></label>
           <label className="field">
             <span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
-            <input className="input" inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} />
+            <input className="input" inputMode="numeric" value={digits(reserve, bn)} onChange={(e) => setReserve(latin(e.target.value).replace(/\D/g, '').slice(0, 8))} />
             <small>{bn ? 'ক্যাশ এর নিচে নামার আগে সতর্কতা পাবেন' : 'You are warned before cash drops below this'}</small>
           </label>
         </div>
@@ -193,7 +205,7 @@ export function Settings() {
           <SettingRow title={bn ? 'আপনার রেট' : 'Your rate'} desc={bn ? 'রেট আপনি লেখেন; Forecash কোথাও থেকে রেট আনে না' : 'You type the rate; Forecash does not fetch rates'}>
             <span className="inline">
               <span>1 USD =</span>
-              <input className="input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} aria-label={bn ? 'এক ডলারে কত টাকা' : 'Taka per US dollar'} />
+              <input className="input" inputMode="decimal" value={digits(rate, bn)} onChange={(e) => setRate(latin(e.target.value).replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 7))} aria-label={bn ? 'এক ডলারে কত টাকা' : 'Taka per US dollar'} />
               <span>Tk</span>
             </span>
           </SettingRow>
@@ -298,12 +310,12 @@ export function Settings() {
       </Section>
 
       <Section id="notifications" icon="bell" title={bn ? 'নোটিফিকেশন' : 'Notifications'}>
-        <SettingRow title={bn ? 'নীরব সময়' : 'Quiet hours'} desc={bn ? 'এই সময়ে কোনো নোটিফিকেশন নয়' : 'No notifications during these hours'}>
+        <SettingRow title={bn ? 'নীরব সময়' : 'Quiet hours'} desc={bn ? 'এই সময়ে শুধু জরুরি ক্যাশ সতর্কতা আসে' : 'Only urgent cash alerts come through'}>
           <Switch on={quiet} onChange={setQuiet} label={bn ? 'নীরব সময়' : 'Quiet hours'} />
         </SettingRow>
         {quiet && (
           <div className="set-row">
-            <div><b>{bn ? 'কখন থেকে কখন' : 'From and to'}</b><small>{bn ? 'রাত ৯টা থেকে সকাল ৮টা' : '9 pm to 8 am'}</small></div>
+            <div><b>{bn ? 'কখন থেকে কখন' : 'From and to'}</b><small>{bn ? `${clock(from, true)} থেকে ${clock(to, true)}` : `${clock(from, false)} to ${clock(to, false)}`}</small></div>
             <span className="inline">
               <input className="input" type="time" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={bn ? 'শুরু' : 'Starts'} />
               <Ico name="arrow" size={16} />

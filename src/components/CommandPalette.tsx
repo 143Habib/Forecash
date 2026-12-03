@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { createPortal } from 'react-dom';
 import { Ico } from './FxBits';
 import { useLang } from '../i18n';
+import { useBackCloses } from '../back';
 
 /* Search palette: Ctrl+K / Cmd+K or "/" opens it; type to filter; arrows + Enter to go; Esc closes.
    Mount <CommandPalette /> once inside the language provider. Call openPalette() from any button. */
@@ -62,6 +63,8 @@ export function CommandPalette() {
   const boxRef = useRef<HTMLDivElement>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLElement | null>(null);
+
+  useBackCloses(open, () => setOpen(false));
 
   // Global shortcuts and the open event.
   useEffect(() => {

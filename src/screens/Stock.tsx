@@ -23,7 +23,7 @@ export function Stock() {
     <div className="page lv">
       <div className="lv-bar">
         <div><span className="muted">{bn ? 'সবার আগে ফুরাবে' : 'Runs out first'}</span><b className="lv-sum">{bn ? worst.bn : worst.en}</b>
-          <span className={days(worst) < 7 ? 'bad' : 'muted'}>{bn ? `আর ${digits(days(worst), lang)} দিন চলবে` : `${days(worst)} days left`}</span></div>
+          <span className={days(worst) < 7 ? 'bad' : 'muted'}>{bn ? `আর ${digits(days(worst), lang)} দিন চলবে` : `${days(worst)} day${days(worst) === 1 ? '' : 's'} left`}</span></div>
         <div className="lv-bar-act"><Listen text={{ en: 'These are your shelves. When a shelf runs low, see if you can afford to refill it.', bn: 'এগুলো আপনার মালের তাক। তাক খালি হতে থাকলে দেখে নিন, নতুন মাল কেনার টাকা থাকবে কি না।' }} /><HowItWorks flow="stock" /></div>
       </div>
 
@@ -32,7 +32,7 @@ export function Stock() {
           const f = x.left / x.full, d = days(x), tight = d < 7;
           return (
             <article key={x.id} className={`lv-shelf plate${tight ? ' tight' : ''}`}>
-              <header><h2>{bn ? x.bn : x.en}</h2><b className={tight ? 'bad' : ''}>{bn ? `${digits(d, lang)} দিন` : `${d} days`}</b></header>
+              <header><h2>{bn ? x.bn : x.en}</h2><b className={tight ? 'bad' : ''}>{bn ? `${digits(d, lang)} দিন` : `${d} day${d === 1 ? '' : 's'}`}</b></header>
               <div className="lv-rolls" aria-hidden="true">{Array.from({ length: ROLLS }, (_, i) => { const k = Math.max(0, Math.min(1, f * ROLLS - i)); return <i key={i} style={{ '--k': k } as CSSProperties} />; })}</div>
               <p className="muted">{bn ? `${digits(x.left, lang)} ${x.unitBn} আছে · দিনে প্রায় ${digits(x.perDay, lang)}` : `${x.left} ${x.unitEn} left · about ${x.perDay} a day`}</p>
               <div className="lv-shelf-act">

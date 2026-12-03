@@ -1,3 +1,4 @@
+import { printPage } from '../phone';
 import { useEffect, useState } from 'react';
 import { Stamp } from '../components/Memo';
 import { Fold } from '../components/Simple';
@@ -23,7 +24,7 @@ const LETTER_EN = `Dear Karim Textile,
 
 Assalamu alaikum. Thank you for the fabric delivered on 20 November. Your bill of Tk 4,20,000 is due on Friday 4 December.
 
-A large customer payment reaches us later this month. May we pay in two parts: Tk 2,10,000 on 4 December and Tk 2,10,000 on 24 December?
+A large customer payment reaches us on 23 December. May we pay in two parts: Tk 2,10,000 on 4 December and Tk 2,10,000 on 24 December?
 
 We have paid every bill to you in full, and we will keep doing so. Thank you for your understanding.
 
@@ -34,7 +35,7 @@ const LETTER_BN = `প্রিয় করিম টেক্সটাইল,
 
 আসসালামু আলাইকুম। ২০ নভেম্বর কাপড় পাঠানোর জন্য ধন্যবাদ। আপনার ৪,২০,০০০ টাকার বিলটি শুক্রবার ৪ ডিসেম্বর দেওয়ার কথা।
 
-আমাদের একটি বড় গ্রাহকের টাকা এই মাসের শেষে আসবে। আমরা কি দুই ভাগে দিতে পারি: ৪ ডিসেম্বর ২,১০,০০০ টাকা এবং ২৪ ডিসেম্বর ২,১০,০০০ টাকা?
+আমাদের একটি বড় গ্রাহকের টাকা ২৩ ডিসেম্বর আসবে। আমরা কি দুই ভাগে দিতে পারি: ৪ ডিসেম্বর ২,১০,০০০ টাকা এবং ২৪ ডিসেম্বর ২,১০,০০০ টাকা?
 
 আমরা সবসময় আপনার প্রতিটি বিল পুরো পরিশোধ করেছি, ভবিষ্যতেও করব। আপনার সহযোগিতার জন্য ধন্যবাদ।
 
@@ -74,7 +75,7 @@ export function Bills() {
     document.body.classList.add('fx-printing');
     const done = () => { document.body.classList.remove('fx-printing'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
-    window.print();
+    printPage();
   };
 
   // Bills hang on the day they fall due, soonest first; a repeat hangs over the bill it repeats.

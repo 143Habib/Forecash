@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Ico } from './FxBits';
 import { CountUp, Listen } from './Memo';
+import { useBackCloses } from '../back';
 import { useLang } from '../i18n';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'warn';
@@ -144,6 +145,7 @@ export function Sheet({ open, onClose, title, note, children, footer, size = 'md
   const id = useId();
   const [live, setLive] = useState(open); // keeps the content while it slides away
   const grab = useRef<{ y: number; t: number } | null>(null);
+  useBackCloses(open, onClose);
 
   useEffect(() => {
     const d = ref.current!;
@@ -174,7 +176,7 @@ export function Sheet({ open, onClose, title, note, children, footer, size = 'md
 
   return (
     <dialog ref={ref} className={`app sheet-dlg ${size}`} aria-labelledby={id}
-      onCancel={(e) => { e.preventDefault(); onClose(); }} onClose={() => { if (open) onClose(); }}
+      onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }} onClose={(e) => { if (open && e.target === e.currentTarget) onClose(); }} /* React also hands a sheet the events of one opened on top of it */
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {(open || live) && (
         <div className="sheet-in">

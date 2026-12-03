@@ -1,3 +1,9 @@
+@font-face { font-family: 'Anek Bangla'; src: url('./fonts/anek-latin.woff2') format('woff2'); font-weight: 400 800; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2000-206F, U+20AC, U+2190-2193, U+2212, U+2248; }
+@font-face { font-family: 'Anek Bangla'; src: url('./fonts/anek-bangla.woff2') format('woff2'); font-weight: 400 800; font-display: swap; unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Anek Mini'; src: url('./fonts/anek-mini.woff2') format('woff2'); font-weight: 500 800; font-display: swap; unicode-range: U+0980-09FE; }
+@font-face { font-family: 'Martian Mono'; src: url('./fonts/martian-mono.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+.lang-btn:lang(en) { font-family: 'Anek Mini', var(--sans); }
+
 /* Forecash · Neon Ledger
    One system for site and app. Neon marks meaning: cash and forecast (green), the action (lime), danger (red).
    Dark = night shift on a deep green-black. Light = daylight on mint-white with emerald ink. */
@@ -199,8 +205,6 @@ input[type='checkbox'], input[type='range'] { accent-color: var(--neon); }
 .land-head .memohead { padding-block: 10px; }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--edge); min-height: min(calc(100vh - 66px), 920px); display: grid; align-items: center; }
-.lx-terrain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2;
-  -webkit-mask-image: linear-gradient(90deg, transparent 4%, rgba(0, 0, 0, .35) 34%, #000 62%); mask-image: linear-gradient(90deg, transparent 4%, rgba(0, 0, 0, .35) 34%, #000 62%); }
 .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, var(--bg) 0%, transparent 32%), radial-gradient(900px 500px at 78% 30%, rgba(var(--neon-rgb), .08), transparent 70%); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: clamp(32px, 5vw, 96px); align-items: center; padding-block: clamp(48px, 8vh, 104px) clamp(150px, 24vh, 240px); }
@@ -271,7 +275,6 @@ html.vt-theme::view-transition-new(root) { animation: reveal .8s var(--ease) bot
   .hero { min-height: 0; }
   .hero-grid { grid-template-columns: 1fr; padding-block: 40px 170px; }
   .lt-cash { max-width: 460px; }
-  .lx-terrain { -webkit-mask-image: linear-gradient(180deg, transparent 30%, #000 70%); mask-image: linear-gradient(180deg, transparent 30%, #000 70%); }
   .memohead nav { display: none; }
 }
 @media (max-width: 760px) {

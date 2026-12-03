@@ -1,3 +1,4 @@
+import { printPage } from '../phone';
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Icon, Logo } from '../components/Icon';
 import { Stamp } from '../components/Memo';
@@ -8,7 +9,7 @@ import { dayDate, passport } from '../data';
 import { digits, fmtDate, taka, useLang } from '../i18n';
 
 // A decorative QR-style pattern. The real passport QR (built in the build phase) links to a verification page.
-function QrArt() {
+function QrArt({ label }: { label: string }) {
   const cells: [number, number][] = [];
   let seed = 7;
   const inFinder = (r: number, c: number) => (r < 8 && c < 8) || (r < 8 && c > 12) || (r > 12 && c < 8);
@@ -26,7 +27,7 @@ function QrArt() {
     </g>
   );
   return (
-    <svg viewBox="-1 -1 23 23" className="qr" role="img" aria-label="Sample verification code">
+    <svg viewBox="-1 -1 23 23" className="qr" role="img" aria-label={label}>
       {cells.map(([r, c]) => <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" />)}
       {finder(0, 0)}{finder(14, 0)}{finder(0, 14)}
     </svg>
@@ -58,7 +59,7 @@ export function Passport() {
     root.classList.add('print-passport');
     const done = () => { root.classList.remove('print-passport'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
-    window.print();
+    printPage();
     window.setTimeout(done, 1500);
   };
 
@@ -86,10 +87,10 @@ export function Passport() {
                 <div><dt>{bn ? 'আয়' : 'Money in'}</dt><dd>{taka(passport.moneyIn, lang)}</dd></div>
                 <div><dt>{bn ? 'খরচ' : 'Money out'}</dt><dd>{taka(passport.moneyOut, lang)}</dd></div>
                 <div><dt>{bn ? 'সময়মতো' : 'On time'}</dt><dd>{digits(`${passport.onTime}%`, lang)}</dd></div>
-                <div><dt>{bn ? 'হিসাব' : 'Records'}</dt><dd>{digits(passport.records, lang)}{bn ? 'টি, কোনোটি বদলানো হয়নি' : ', none edited'}</dd></div>
+                <div><dt>{bn ? 'হিসাব' : 'Records'}</dt><dd>{digits(passport.records, lang)}{bn ? 'টি, ১টি সংশোধিত' : `, ${passport.edited} corrected`}</dd></div>
               </dl>
               <div className="doc-foot">
-                <QrArt />
+                <QrArt label={bn ? 'নমুনা যাচাই কোড' : 'Sample verification code'} />
                 <div>
                   {revoked ? <Stamp kind="short" label={bn ? 'বাতিল' : 'Revoked'} /> : <Stamp kind="signed" />}
                   <p>{bn ? <><b>{until}</b> পর্যন্ত বৈধ</> : <>Valid until <b>{until}</b></>}</p>
