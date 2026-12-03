@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open the live prototype
+    url: https://forecash-bd.vercel.app
+    about: Check whether the problem is still there in the newest version.
+  - name: Report a security problem privately
+    url: https://github.com/Pranto-404/Forecash/security/advisories/new
+    about: Please do not open a public issue for security problems.

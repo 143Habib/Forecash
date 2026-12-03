@@ -1,0 +1,15 @@
+name: An idea
+description: Something that would help a small business owner
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does the owner have?
+      description: Please leave out real names, phone numbers and amounts.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Forecash do?

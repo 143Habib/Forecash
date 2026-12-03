@@ -1,0 +1,7 @@
+*.webp binary
+*.jpg binary
+*.png binary
+*.woff2 binary
+*.mp3 binary
+*.apk binary
+docs/** linguist-documentation

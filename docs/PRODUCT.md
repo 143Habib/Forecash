@@ -1,6 +1,4 @@
-# Product
-
-<!-- impeccable:product-schema 1 -->
+# Product brief
 
 ## Platform
 
@@ -8,7 +6,7 @@ web
 
 ## Users
 - **Primary:** owners of micro and small businesses in Bangladesh: small shopkeepers, street vendors, small garment and trading businesses, rural workers with irregular income. Bangla-first. **Many have low or no literacy**: they cannot be expected to read paragraphs, fill forms or interpret charts by text alone. Most use an Android phone, often low-end or shared, on patchy mobile data.
-- **Also:** ordinary people managing household or personal cash the same way (confirmed by the owner of this project).
+- **Also:** ordinary people managing household or personal cash the same way.
 - **Later tier:** larger businesses and their accounts staff.
 - **Counterparties:** banks, MFIs and NGO lenders who check a borrower's cash-flow passport.
 - **Evaluators now:** BRAC Aethermind 2026 judges, viewing the deployed prototype mostly on laptops.
@@ -25,7 +23,7 @@ Credit history and foresight from the records people already make, by voice, in 
 - Round 1 (due 5 Dec 2026, 23:59 BST) is judged on the deployed static prototype, a 7-slide deck and a 3-minute video.
 
 ## Capabilities and Constraints
-- **Now:** static React 19 + TypeScript + Vite single-page prototype, hash routes (`#/`, `#/app/<screen>`), sample data only ("Rahim Garments", Cumilla, today = Sat 28 Nov 2026). Screens: Today, Add records (voice / bill photo / SMS), Cash radar, Customers, Loans, Insights, Passport, Alerts. English and Bangla.
+- **Now:** static React 19 + TypeScript + Vite single-page prototype, hash routes (`#/`, `#/app/<screen>`), sample data only ("Rahim Garments", Cumilla, today = Sat 28 Nov 2026). 19 app screens, listed in the [README](../README.md#all-19-screens). English and Bangla, dark and light. The same front end also ships as a small Android app.
 - **Rule:** no backend, database, API or AI code before 11 Dec 2026 12:00; AI tools used must be listed in the README; MIT licence. Each team member who writes code commits from their own GitHub account.
 - **Undecided:** final AI models, real scoring method, lender partners.
 
