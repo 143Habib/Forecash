@@ -2,69 +2,63 @@
 
 <a href="https://forecash-bd.vercel.app"><img src="docs/assets/hero.webp" width="100%" alt="Forecash. See tomorrow's cash today. A cash-flow copilot for small businesses in Bangladesh."></a>
 
-<br>
-
-[![Live prototype](https://img.shields.io/badge/Live_prototype-open-39ff8f?style=for-the-badge&labelColor=07110c)](https://forecash-bd.vercel.app)
-[![Android app](https://img.shields.io/badge/Android_app-1.3-39ff8f?style=for-the-badge&labelColor=07110c)](https://github.com/Pranto-404/Forecash/releases/latest)
-[![SDG target](https://img.shields.io/badge/SDG_target-8.3-c9ff4a?style=for-the-badge&labelColor=07110c)](#sdg-focus)
-[![License](https://img.shields.io/badge/License-MIT-f1fbf5?style=for-the-badge&labelColor=07110c)](LICENSE)
+[![Live prototype: open](https://img.shields.io/badge/Live_prototype-open-39ff8f?style=for-the-badge&labelColor=063d27)](https://forecash-bd.vercel.app)
+[![Android app: 1.3](https://img.shields.io/badge/Android_app-1.3-5cf5dd?style=for-the-badge&labelColor=063d27)](https://github.com/Pranto-404/Forecash/releases/latest)
+[![SDG target: 8.3](https://img.shields.io/badge/SDG_target-8.3-c9ff4a?style=for-the-badge&labelColor=063d27)](#sdg-focus)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ffd15c?style=for-the-badge&labelColor=063d27)](LICENSE)
 
 [![Build](https://github.com/Pranto-404/Forecash/actions/workflows/build.yml/badge.svg)](https://github.com/Pranto-404/Forecash/actions/workflows/build.yml)
-![React 19](https://img.shields.io/badge/React-19-7dffb9?style=flat-square&labelColor=07110c&logo=react&logoColor=7dffb9)
-![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-7dffb9?style=flat-square&labelColor=07110c&logo=typescript&logoColor=7dffb9)
-![three.js 0.179](https://img.shields.io/badge/three.js-0.179-7dffb9?style=flat-square&labelColor=07110c&logo=threedotjs&logoColor=7dffb9)
-![Vite 7](https://img.shields.io/badge/Vite-7-7dffb9?style=flat-square&labelColor=07110c&logo=vite&logoColor=7dffb9)
-![Trackers: none](https://img.shields.io/badge/Trackers-none-7dffb9?style=flat-square&labelColor=07110c)
+![React 19](https://img.shields.io/badge/React-19-0fb98f?style=flat-square&labelColor=063d27&logo=react&logoColor=c9ff4a)
+![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-0fb98f?style=flat-square&labelColor=063d27&logo=typescript&logoColor=c9ff4a)
+![three.js 0.179](https://img.shields.io/badge/three.js-0.179-0fb98f?style=flat-square&labelColor=063d27&logo=threedotjs&logoColor=c9ff4a)
+![Vite 7](https://img.shields.io/badge/Vite-7-0fb98f?style=flat-square&labelColor=063d27&logo=vite&logoColor=c9ff4a)
+![Trackers none](https://img.shields.io/badge/Trackers-none-0fb98f?style=flat-square&labelColor=063d27)
 
 **[Open the prototype](https://forecash-bd.vercel.app)** &nbsp;·&nbsp;
 **[One-minute tour](https://forecash-bd.vercel.app/#/app/today/tour)** &nbsp;·&nbsp;
 **[How it works](#how-it-works)** &nbsp;·&nbsp;
-**[All screens](#all-19-screens)** &nbsp;·&nbsp;
 **[Run it](#run-it-locally)** &nbsp;·&nbsp;
+**[AI tools used](#ai-tools-and-external-services-used)** &nbsp;·&nbsp;
 **[বাংলায় পড়ুন](README.bn.md)**
 
 </div>
 
-<br>
-
 Forecash is an AI cash-flow copilot for small and growing businesses in Bangladesh. It warns an owner **weeks before cash runs short**, builds a rescue plan from the business's own records, and shows the **true cost of every loan**. It speaks Bangla, Banglish and English, and it never moves money.
 
+| Team | Competition | Track | SDG target |
+| :-: | :-: | :-: | :-: |
+| **Kemon Dilam Bondhura** | BRAC Aethermind 2026 | Fintech and Financial Inclusion | **8.3**, also 8.2 and 9.3 |
+
 > [!IMPORTANT]
-> **Status: Round 1 static prototype.** Everything runs in the browser with sample data for one fictional shop, "Rahim Garments". There is **no backend, no database, no API and no AI model** in this repository yet. They will be built in the official Aethermind 2026 window, 11 to 20 December 2026.
+> **Status: Round 1 static prototype.** Everything runs in the browser with sample data for one fictional shop. There is **no backend, no database, no API and no AI model** in this repository yet. They will be built in the official window, 11 to 20 December 2026.
 
-<table>
-<tr><td><b>Team</b></td><td>Kemon Dilam Bondhura</td></tr>
-<tr><td><b>Competition</b></td><td>BRAC Aethermind 2026</td></tr>
-<tr><td><b>Track</b></td><td>Fintech and Financial Inclusion</td></tr>
-<tr><td><b>SDG target</b></td><td>8.3, with support for 8.2 and 9.3</td></tr>
-<tr><td><b>Live prototype</b></td><td><a href="https://forecash-bd.vercel.app">forecash-bd.vercel.app</a></td></tr>
-</table>
+## The whole idea in 22 seconds
 
-<details>
-<summary><b>Table of contents</b></summary>
+The real 3D scene from the [landing page](https://forecash-bd.vercel.app), from the first coin to the last. The height of the river is the sample shop's 30-day forecast.
 
-- [The problem](#the-problem)
-- [The idea in 13 seconds](#the-idea-in-13-seconds)
-- [How it works](#how-it-works)
-- [What you can try](#what-you-can-try)
-- [All 19 screens](#all-19-screens)
-- [Made for owners who may not read](#made-for-owners-who-may-not-read)
-- [What exists today, and what comes next](#what-exists-today-and-what-comes-next)
-- [Run it locally](#run-it-locally)
-- [The Android app](#the-android-app)
-- [Tech stack](#tech-stack)
-- [SDG focus](#sdg-focus)
-- [AI tools and external services used](#ai-tools-and-external-services-used)
-- [Competition rules](#competition-rules)
-- [Contributing and license](#contributing-and-license)
+<a href="https://forecash-bd.vercel.app"><img src="docs/assets/river.webp" width="100%" alt="Animation: cash is a river of light that runs past a shop, falls into a red valley on 4 December, is lifted by a three-step plan, passes the true price of a loan and the passport gate, reaches the dawn, crosses a glass map of Bangladesh, and gathers in one gold coin from which the Forecash logo grows."></a>
 
-</details>
+## How it works
 
-## The problem
+<p><img src="docs/assets/flow.svg" width="100%" alt="Five steps: say it or snap it, the owner checks, 30 days ahead, a rescue plan, a passport. The owner decides every step and Forecash never moves money."></p>
 
-Most small businesses in Bangladesh keep their records in notebooks, SMS alerts and memory. They find out about a cash shortage **on the day** a supplier bill or a salary is due. Then they borrow in a hurry, often from a source whose real yearly cost is hidden behind a "flat" rate. A loan sold as "9% flat" for 12 months really costs about **17.5% a year**.
+## What you can try
 
-The same month looks very different when the gap is seen early:
+Four recordings of the real prototype, with made-up shops and numbers. Click one to open that screen.
+
+<div align="center">
+
+<a href="https://forecash-bd.vercel.app/#/app/add"><img src="docs/assets/voice.webp" width="49%" alt="Recording: a Banglish voice note about a week of spending becomes text and then five draft records, ready to check and save."></a>
+<a href="https://forecash-bd.vercel.app/#/app/radar"><img src="docs/assets/ahead.webp" width="49%" alt="Recording: the 30-day outlook turns from red to green when plan A is chosen, and the three steps of the plan appear."></a>
+
+<a href="https://forecash-bd.vercel.app/#/app/research"><img src="docs/assets/research.webp" width="49%" alt="Recording: the owner answers three questions, nearby shops appear on a small map with their prices, and a list says what to do and what not to do with the monthly effect in taka."></a>
+<a href="https://forecash-bd.vercel.app/#/app/passport"><img src="docs/assets/passport.webp" width="49%" alt="Recording: the cash-flow passport with its QR code, then the view that a lender sees, with totals only."></a>
+
+</div>
+
+## Why it matters
+
+Most small businesses keep their records in notebooks, SMS alerts and memory, so a cash shortage shows up **on the day** a bill or a salary is due. Then they borrow in a hurry, and a loan sold as "9% flat" for 12 months really costs about **17.5% a year**. Seen early, the same month looks like this:
 
 <p>
 <picture>
@@ -73,100 +67,12 @@ The same month looks very different when the gap is seen early:
 </picture>
 </p>
 
-## The idea in 13 seconds
-
-This is the real 3D scene from the [landing page](https://forecash-bd.vercel.app). The height of the river is the sample shop's 30-day forecast.
-
-<a href="https://forecash-bd.vercel.app"><img src="docs/assets/river.webp" width="100%" alt="Animation: cash is a river of light that runs past a shop, falls into a red valley on 4 December, is lifted by a three-step plan, passes through the passport gate and reaches the dawn."></a>
-
-## How it works
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/flow-light.svg">
-  <img src="docs/assets/flow-dark.svg" width="100%" alt="Five steps: say it or snap it, the owner checks, 30 days ahead, a rescue plan, a passport. The owner decides every step and Forecash never moves money.">
-</picture>
-</p>
-
-| Promise | What it means in the product |
-| :-- | :-- |
-| **The owner decides** | Forecash only writes drafts. Nothing is saved, sent or accepted without a clear yes. |
-| **It never moves money** | No payment is ever started from Forecash. |
-| **Exact numbers, plain words** | Every plan shows its maths, and every loan shows its true yearly cost. |
-| **Records people already make** | Voice, photo and SMS come first. Forms come last. |
-
-## What you can try
-
-Each picture below is a recording of the real prototype. Click one to open that screen.
-
-### Say it: one voice note becomes five records
-
-<a href="https://forecash-bd.vercel.app/#/app/add"><img src="docs/assets/voice.webp" width="100%" alt="Recording: a Banglish voice note about a week of spending becomes text and then five draft records, ready to check and save."></a>
-
-A sample Banglish note about a whole week is split into five drafts with the right days and amounts. The same screen takes a bill photo, a khata page, a payment SMS, a pasted wallet message or a bank statement, and it catches a fake payment SMS.
-
-### See it coming: the gap shows up weeks early
-
-<a href="https://forecash-bd.vercel.app/#/app/radar"><img src="docs/assets/ahead.webp" width="100%" alt="Recording: the 30-day outlook turns from red to green when plan A is chosen, and the three steps of the plan appear."></a>
-
-The sample shop is short by Tk 3,60,000. Plan A closes the whole gap: collect one payment early, split one bill, and take the cheapest loan that fits. A slider asks "what if a customer pays even later?", and plan B works without a loan.
-
-### Know your market: who sells near you, and what to do about it
-
-<a href="https://forecash-bd.vercel.app/#/app/research"><img src="docs/assets/research.webp" width="100%" alt="Recording: the owner answers three questions, nearby shops appear on a small map with their prices, and a list says what to do and what not to do with the monthly effect in taka."></a>
-
-Three questions, then the shops nearby, where you are ahead or behind, and what each idea earns or loses in a month. Every idea is checked against the shop's cash, so it also says the first day you can afford it. The shops and prices in the prototype are made-up samples.
-
-### Prove it: a passport a lender can check
-
-<a href="https://forecash-bd.vercel.app/#/app/passport"><img src="docs/assets/passport.webp" width="100%" alt="Recording: the cash-flow passport with its QR code, then the view that a lender sees, with totals only."></a>
-
-Ninety days of cash discipline on one signed page, with an expiry date and a way to revoke it. The lender sees totals only: no transactions, no customer names, no phone numbers.
-
 ## All 19 screens
 
-Click any screen to open it live.
-
-<div align="center">
-
-<a href="https://forecash-bd.vercel.app/#/app/today"><img src="docs/assets/screens/today.webp" width="18%" alt="Today"></a>
-<a href="https://forecash-bd.vercel.app/#/app/customers"><img src="docs/assets/screens/customers.webp" width="18%" alt="Customers"></a>
-<a href="https://forecash-bd.vercel.app/#/app/loans"><img src="docs/assets/screens/loans.webp" width="18%" alt="Loans"></a>
-<a href="https://forecash-bd.vercel.app/#/app/goals"><img src="docs/assets/screens/goals.webp" width="18%" alt="Goal boxes"></a>
-<a href="https://forecash-bd.vercel.app/#/app/stock"><img src="docs/assets/screens/stock.webp" width="18%" alt="Stock"></a>
-
-<a href="https://forecash-bd.vercel.app/#/app/story"><img src="docs/assets/screens/story.webp" width="18%" alt="Month story"></a>
-<a href="https://forecash-bd.vercel.app/#/app/payroll"><img src="docs/assets/screens/payroll.webp" width="18%" alt="Salaries"></a>
-<a href="https://forecash-bd.vercel.app/#/app/insights"><img src="docs/assets/screens/insights.webp" width="18%" alt="Insights"></a>
-<a href="https://forecash-bd.vercel.app/#/app/counter"><img src="docs/assets/screens/counter.webp" width="18%" alt="Shop counter"></a>
-<a href="https://forecash-bd.vercel.app/#/app/assistant"><img src="docs/assets/screens/assistant.webp" width="18%" alt="Ask your books"></a>
-
-</div>
+<a href="https://forecash-bd.vercel.app/#/app/today"><img src="docs/assets/screens.svg" width="100%" alt="A moving wall of all 19 screens: Today, Add records, Ask your books, Look ahead, Customers, Shop counter, Goal boxes, Stock, Month story, Bills to pay, Salaries, Loans, Research, Insights, Passport, Alerts, Activity history, Settings and Business setup."></a>
 
 <details>
-<summary><b>The other nine screens in pictures</b></summary>
-
-<br>
-
-<div align="center">
-
-<a href="https://forecash-bd.vercel.app/#/app/add"><img src="docs/assets/screens/add.webp" width="18%" alt="Add records"></a>
-<a href="https://forecash-bd.vercel.app/#/app/radar"><img src="docs/assets/screens/radar.webp" width="18%" alt="Look ahead"></a>
-<a href="https://forecash-bd.vercel.app/#/app/research"><img src="docs/assets/screens/research.webp" width="18%" alt="Research"></a>
-<a href="https://forecash-bd.vercel.app/#/app/passport"><img src="docs/assets/screens/passport.webp" width="18%" alt="Passport"></a>
-<a href="https://forecash-bd.vercel.app/#/app/bills"><img src="docs/assets/screens/bills.webp" width="18%" alt="Bills to pay"></a>
-
-<a href="https://forecash-bd.vercel.app/#/app/alerts"><img src="docs/assets/screens/alerts.webp" width="18%" alt="Alerts"></a>
-<a href="https://forecash-bd.vercel.app/#/app/activity"><img src="docs/assets/screens/activity.webp" width="18%" alt="Activity history"></a>
-<a href="https://forecash-bd.vercel.app/#/app/settings"><img src="docs/assets/screens/settings.webp" width="18%" alt="Settings"></a>
-<a href="https://forecash-bd.vercel.app/#/app/setup"><img src="docs/assets/screens/setup.webp" width="18%" alt="Business setup"></a>
-
-</div>
-
-</details>
-
-<details open>
-<summary><b>What each screen shows</b></summary>
+<summary><b>What each screen shows, with a link to open it</b></summary>
 
 <br>
 
@@ -192,37 +98,17 @@ Click any screen to open it live.
 | **[Settings](https://forecash-bd.vercel.app/#/app/settings)** | Team roles, privacy, data and connections |
 | **[Business setup](https://forecash-bd.vercel.app/#/app/setup)** | Five short steps to describe a shop |
 
+The [landing page](https://forecash-bd.vercel.app) adds five things to try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions.
+
 </details>
 
-The [landing page](https://forecash-bd.vercel.app) adds five things to try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
+All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
 
 ## Made for owners who may not read
 
-Every key fact comes as **a picture, a colour, a big number and a voice**.
+<img src="docs/assets/showcase.webp" width="100%" alt="The Today screen on a computer, half in the dark theme and half in the light one, next to two phones with the app in Bangla.">
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/desktop-light.webp">
-  <img src="docs/assets/desktop-dark.webp" width="100%" alt="The Today screen on a computer: cash in hand, the warning for 4 December and the next 30 days. The picture follows your GitHub theme, light or dark.">
-</picture>
-</p>
-
-<div align="center">
-
-<img src="docs/assets/screens/today-bn.webp" width="30%" alt="The Today screen in Bangla">
-&nbsp;
-<img src="docs/assets/screens/radar-bn.webp" width="30%" alt="The Look ahead screen in Bangla">
-&nbsp;
-<img src="docs/assets/screens/today.webp" width="30%" alt="The Today screen in English">
-
-</div>
-
-- **Bangla and English.** One tap switches every screen, numbers included.
-- **A Listen button on every screen.** Bangla plays short recorded clips that ship with the site, because many phones have no Bangla voice.
-- **One main thing per screen.** Details wait in folds that open with a tap.
-- **Colour always has a meaning.** Green is your cash, lime is the main action, red is danger. Each also has an icon and a word.
-- **Light, dark and calm.** Both themes ship, and motion switches off for people who prefer less.
-- **A one-minute tour** reads each step aloud, and `Ctrl K` finds any screen.
+Every key fact comes as **a picture, a colour, a big number and a voice**. One tap switches every screen between Bangla and English. A **Listen** button on every screen reads the main fact aloud, with Bangla clips that ship with the site. Each screen shows one main thing, and the rest waits in folds. Green is your cash, lime is the main action and red is danger, always with an icon and a word. Both themes ship, and motion switches off for people who prefer less.
 
 ## What exists today, and what comes next
 
@@ -240,7 +126,12 @@ Every key fact comes as **a picture, a colour, a big number and a voice**.
 </picture>
 </p>
 
-**Planned for the build window.** Nothing in this list exists in the repository yet.
+<details>
+<summary><b>The full plan for the build window</b></summary>
+
+<br>
+
+Nothing in this list exists in the repository yet.
 
 - [ ] A backend and database that store a business's records securely
 - [ ] A daily cash forecast from the business's own history
@@ -249,6 +140,8 @@ Every key fact comes as **a picture, a colour, a big number and a voice**.
 - [ ] Business research: an AI search of public pages for similar shops nearby, with the source and date of every fact, while our own code works out what each move earns or loses
 - [ ] A signed cash-flow passport with a QR check
 - [ ] Every AI tool or API listed [below](#ai-tools-and-external-services-used) when it is added
+
+</details>
 
 ## Run it locally
 
@@ -261,12 +154,7 @@ npm ci
 npm run dev
 ```
 
-| Command | What it does |
-| :-- | :-- |
-| `npm run dev` | Starts the development server |
-| `npm run build` | Checks the types and builds the site into `dist/` |
-| `npm run preview` | Serves the production build |
-| `npm run apk` | Packs the last build into the Android app ([details](#the-android-app)) |
+`npm run build` checks the types and builds the site into `dist/`, and `npm run preview` serves that build.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -293,19 +181,9 @@ Forecash
 
 </details>
 
-## The Android app
+### The Android app
 
-Download it from the [latest release](https://github.com/Pranto-404/Forecash/releases/latest) or from the [**Get the app**](https://forecash-bd.vercel.app/#get) button on the site.
-
-<table>
-<tr><td><b>Works on</b></td><td>Android 7 or newer</td></tr>
-<tr><td><b>Size</b></td><td>About 3 MB</td></tr>
-<tr><td><b>Permissions</b></td><td>None</td></tr>
-<tr><td><b>Internet</b></td><td>Not needed</td></tr>
-<tr><td><b>Content</b></td><td>The same front end and the same sample data</td></tr>
-</table>
-
-It is signed by the team and is not on the Play Store, so Android asks once before installing it. On an iPhone, add the site to the home screen instead.
+Get it from the [latest release](https://github.com/Pranto-404/Forecash/releases/latest) or the [**Get the app**](https://forecash-bd.vercel.app/#get) button. It is the same front end with the same sample data: about 3 MB, Android 7 or newer, no permissions, no internet needed. It is signed by the team and is not on the Play Store, so Android asks once before installing it. On an iPhone, add the site to the home screen.
 
 <details>
 <summary><b>Build the Android app yourself</b></summary>
@@ -326,13 +204,11 @@ The signing key is not in this repository, so your build must be signed with you
 
 | Part | Choice |
 | :-- | :-- |
-| **Interface** | React 19, TypeScript, Vite. Hand-written CSS and inline SVG, with no UI or chart library |
-| **3D** | three.js (MIT), loaded only on the landing page. The scene and its shaders are written in code, with no bought or downloaded models |
-| **Map** | The outline of Bangladesh, simplified from Natural Earth (public domain) |
-| **Fonts** | Anek Bangla and Martian Mono (SIL Open Font License), cut down to the letters used and served from the site itself |
-| **First screen** | Drawn into `index.html` at build time, so it appears before any script runs |
-| **Voice** | Recorded Bangla clips in `public/voice`, and the browser's own speech for English |
-| **Phone** | A web app manifest for the home screen, and a small Android shell |
+| **Interface** | React 19, TypeScript and Vite, with hand-written CSS and inline SVG. No UI or chart library |
+| **3D** | three.js (MIT), loaded only on the landing page. The scene and shaders are written in code, with no bought or downloaded models |
+| **Map and fonts** | Natural Earth outline (public domain); Anek Bangla and Martian Mono (SIL Open Font License), served from the site itself |
+| **Speed** | The first screen is drawn into `index.html` at build time, so it appears before any script runs |
+| **Voice** | Recorded Bangla clips in `public/voice`, and the device's own speech for English |
 | **Hosting** | Static files on Vercel |
 
 > [!NOTE]
