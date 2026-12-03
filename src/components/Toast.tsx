@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
@@ -18,6 +18,14 @@ export function sampleOnly(bn: boolean, what: 'sent' | 'saved' | 'made' = 'sent'
 
 export function Toaster() {
   const [items, setItems] = useState<{ id: number; msg: string }[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+  // A popover sits in the top layer; showing it again lifts it over a sheet that opened later.
+  useEffect(() => {
+    const el = box.current;
+    if (!el?.showPopover) return;
+    if (el.matches(':popover-open')) el.hidePopover();
+    if (items.length) el.showPopover();
+  }, [items]);
   useEffect(() => {
     let n = 0;
     const timers: number[] = [];
@@ -31,8 +39,8 @@ export function Toaster() {
     return () => { window.removeEventListener(EVT, on); timers.forEach(clearTimeout); };
   }, []);
   return createPortal(
-    <div className="toasts" role="status" aria-live="polite">
-      {items.map((t) => <p key={t.id} className="toast"><Icon name="lock" size={16} /> {t.msg}</p>)}
+    <div className="toasts app" role="status" aria-live="polite" ref={box} popover="manual">
+      {items.map((t) => <p key={t.id} className="toast"><Icon name="check" size={17} strokeWidth={2.4} /> {t.msg}</p>)}
     </div>,
     document.body,
   );

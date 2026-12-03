@@ -5,7 +5,7 @@ import { Shell, type Tab } from './screens/Shell';
 import { Toaster } from './components/Toast';
 import { CommandPalette } from './components/CommandPalette';
 
-const TABS: Tab[] = ['today', 'add', 'assistant', 'radar', 'customers', 'bills', 'payroll', 'loans', 'insights', 'passport', 'alerts', 'activity', 'settings', 'setup'];
+const TABS: Tab[] = ['today', 'add', 'assistant', 'radar', 'customers', 'counter', 'goals', 'stock', 'story', 'bills', 'payroll', 'loans', 'insights', 'passport', 'alerts', 'activity', 'settings', 'setup'];
 
 function readRoute(): { page: 'landing' } | { page: 'app'; tab: Tab } {
   const hash = window.location.hash.replace(/^#\/?/, '');

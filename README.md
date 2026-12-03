@@ -20,12 +20,16 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | A 3D journey you travel by scrolling: the road is the sample shop's real 30-day forecast. It breaks on 4 December, a three-step plan becomes the bridge, a loan sign turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. Phones without WebGL get a simpler drawing |
+| **Landing** | One continuous 3D world. Cash is a river of light whose height is the sample shop's real 30-day forecast: it falls away on 4 December, a three-step plan opens a second river, a loan stone turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. The same points of light then become a map of Bangladesh, the month ahead and more, behind five things you can try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. Phones without WebGL get a simpler drawing |
 | **Today** | Cash in hand, the next 7 or 30 days, the one alert that matters, and decisions shown one card at a time |
 | **Add records** | Picture tiles and taka notes to tap, so an amount needs no typing or reading; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
 | **Ask your books** | Questions in Bangla, Banglish or English, answered from the sample records with the sources listed |
 | **Look ahead** | The lowest day in the next 30, a "what if a customer pays late?" slider, rescue plans A and B, an early-collection planner and an Eid cash plan |
-| **Customers** | Who owes what, the chance of full payment, a polite reminder in Bangla or English, and payment matching |
+| **Customers** | Who owes what, the chance of full payment, a polite reminder in Bangla or English, payment matching, and a new due with a preview of what the customer would receive |
+| **Shop counter** | A sample payment arrives and the phone says who paid and how much; money taken home is kept apart from the shop's |
+| **Goal boxes** | Glass boxes for Eid, a machine or a bad day that fill as you tap notes; what you set aside leaves the forecast at once |
+| **Stock** | Shelves that empty as you sell, days left at your usual pace, and "can I refill?" checked against every coming day |
+| **Month story** | November in six full-screen cards |
 | **Bills to pay** | Supplier bills, a possible duplicate flagged, two-person approval, and a letter asking for more time |
 | **Salaries** | Staff pay, an Eid bonus preview, and what the employee's payslip looks like |
 | **Loans** | Offers compared by true yearly cost, an offer reader, a Murabaha converter, and which offers cover the gap |
@@ -34,6 +38,8 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 | **Alerts** | An inbox with one action per alert, and the rules for when Forecash speaks up |
 | **Activity history** | A linked history where corrections keep the old value visible |
 | **Settings**, **Business setup** | Team roles, privacy, data and connections; a five-step setup |
+
+The **one-minute tour** walks through the real screens, points at the real thing and reads each step aloud. What you do is remembered while the page is open (in memory only), so a sale at the counter or an accepted plan shows up on the other screens; reloading starts the sample shop again. A **How does this work?** button explains what the phone, the planned server and the owner each do.
 
 `Ctrl K` opens a search for every screen. All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
 
@@ -53,7 +59,8 @@ npm run preview   # serve the production build
 ## Tech stack (Round 1)
 
 - React 19, TypeScript, Vite
-- three.js (MIT) for the 3D journey, loaded only on the landing page; the scene itself is written in code, with no bought or downloaded models
+- three.js (MIT) for the 3D world, loaded only on the landing page; the scene and its shaders are written in code, with no bought or downloaded models
+- The outline of Bangladesh is simplified from Natural Earth (public domain)
 - Hand-written CSS and inline SVG; no UI or chart library
 - Google Fonts: Anek Bangla (Bangla and Latin), Martian Mono (serial numbers and figures)
 - Read-aloud: recorded Bangla clips in `public/voice`, and the browser's own Speech Synthesis for English

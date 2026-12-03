@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Listen, Stamp } from '../components/Memo';
+import { Stamp } from '../components/Memo';
 import { Fold } from '../components/Simple';
+import { Action, Figure, SectionHead, useWide } from '../components/Kit';
 import { Ico, Sample, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { passport } from '../data';
 import { taka, useLang } from '../i18n';
-import '../features.css';
 
 /* Signed activity history. Every change adds a line; nothing is erased, old values stay visible.
    The seals below are sample strings: the real chain of signatures is built with the engine later. */
@@ -59,6 +59,7 @@ export function Activity() {
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
   const [flash, show] = useFlash();
+  const wide = useWide();
 
   const shown = events.filter((e) => filter === 'all' || e.kind === filter);
   const current = versions[versions.length - 1];
@@ -90,116 +91,100 @@ export function Activity() {
   };
 
   return (
-    <div className="page">
-      <section className="fig">
-        <div>
-          <span className="fig-label"><Ico name="history" size={20} /> {bn ? 'আপনার ইতিহাসে হিসাব' : 'Records in your history'}</span>
-          <b className="fig-num">{digits(count, bn)}</b>
-        </div>
-        <div className="fig-side">
-          <Listen text={{ en: 'Your history is verified. Every record is signed. Nothing has been changed in secret: every correction keeps the old value.', bn: 'আপনার ইতিহাস যাচাই করা। প্রতিটি হিসাব স্বাক্ষরিত। গোপনে কিছু বদলানো হয়নি: প্রতিটি সংশোধনে পুরোনো অঙ্ক থেকে যায়।' }} />
-          <Stamp kind="signed" big land label={bn ? 'ইতিহাস যাচাই হয়েছে' : 'History verified'} />
-        </div>
-      </section>
-
-      <section className="block" aria-labelledby="tl-h">
-        <div className="block-h">
-          <h2 id="tl-h"><Ico name="history" /> {bn ? 'স্বাক্ষরিত কাজের ইতিহাস' : 'Signed activity history'}</h2>
-          <button className="btn ghost sm" onClick={() => show('log')}><Ico name="download" size={16} /> {bn ? 'স্বাক্ষরিত লগ নামান (নমুনা)' : 'Download signed log (sample)'}</button>
-        </div>
-        <Sample on={flash === 'log'} text={{ en: 'Sample only: no file was made. A real log carries a signature a lender can check.', bn: 'নমুনা মাত্র: কোনো ফাইল তৈরি হয়নি। আসল লগে এমন স্বাক্ষর থাকবে যা ঋণদাতা যাচাই করতে পারেন।' }} />
-        <p className="fx-note"><Ico name="lock" size={15} /> {bn ? 'প্রতিটি পরিবর্তন নতুন লাইন যোগ করে। কিছুই মুছে ফেলা যায় না: পুরোনো অঙ্ক কাটা দাগসহ থেকে যায়।' : 'Every change adds a new line. Nothing can be erased: old values stay, struck through.'}</p>
-        <div className="fx-chips" role="group" aria-label={bn ? 'ধরন অনুযায়ী দেখুন' : 'Show by type'}>
+    <div className="page cols flip activity">
+      <section className="sec col-b" aria-labelledby="tl-h">
+        <SectionHead id="tl-h" title={bn ? 'স্বাক্ষরিত কাজের ইতিহাস' : 'Signed activity history'} note={bn ? 'প্রতিটি লাইন আগের লাইনের সাথে যুক্ত। কিছুই মোছে না: পুরোনো অঙ্ক কাটা দাগসহ থেকে যায়।' : 'Each line is linked to the one before. Nothing is erased: old values stay, struck through.'} />
+        <div className="chips scroll" role="group" aria-label={bn ? 'ধরন অনুযায়ী দেখুন' : 'Show by type'}>
           {FILTERS.map((f) => (
-            <button key={f.id} className="fx-chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}><Ico name={f.icon} size={16} /> {pick(f.label)}</button>
+            <button key={f.id} className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{pick(f.label)}</button>
           ))}
         </div>
-        <ol className="fx-tl">
+        <ol className="chain">
           {shown.length === 0 && <li><span /><p className="muted">{bn ? 'এই ধরনের কিছু নেই' : 'Nothing of this type'}</p></li>}
           {shown.map((e) => (
-            <li key={e.id} className={e.fresh ? 'new' : ''}>
-              <span className={`fx-dot${e.kind === 'correct' ? ' fix' : e.kind === 'share' ? ' share' : ''}`}><Ico name={KIND_ICON[e.kind]} size={20} /></span>
-              <div className="fx-tl-body">
-                <div className="fx-tl-head">
-                  <b>{pick(e.title)}</b>
-                  {e.fresh && <Stamp kind="info" label={bn ? 'নতুন' : 'New'} tilt={-2} />}
-                </div>
-                <span className="fx-tl-meta">{pick(e.when)} · {pick(e.who)}</span>
+            <li key={e.id} className={`${e.kind}${e.fresh ? ' new' : ''}`}>
+              <span className="chain-node"><Ico name={KIND_ICON[e.kind]} size={19} /></span>
+              <div className="chain-body">
+                <b>{pick(e.title)}</b>
                 {e.old !== undefined && (
-                  <span className="fx-change">
+                  <span className="was">
                     <s aria-label={bn ? `আগে ${taka(e.old, lang)}` : `was ${taka(e.old, lang)}`}>{taka(e.old, lang)}</s>
-                    <Ico name="arrow" size={16} />
+                    <Ico name="arrow" size={17} />
                     <b>{e.next === null ? (bn ? 'বাতিল' : 'Void') : taka(e.next ?? 0, lang)}</b>
                   </span>
                 )}
-                {e.detail && <span className="muted small">{pick(e.detail)}</span>}
-                <span className="fx-seal"><Ico name="shield" size={13} /> {bn ? 'সিল' : 'Seal'} {e.seal} · {bn ? 'আগের লাইনের সাথে যুক্ত' : 'linked to the line before'}</span>
+                {e.detail && <p>{pick(e.detail)}</p>}
+                <small>{pick(e.when)} · {pick(e.who)}</small>
               </div>
+              <span className="chain-seal"><span className="sr">{bn ? 'সিল' : 'Seal'} </span>{e.seal}</span>
             </li>
           ))}
         </ol>
       </section>
 
-      <Fold icon="edit" title={bn ? 'একটি হিসাব ঠিক করুন' : 'Correct an entry'}>
-      <section className="block in-fold" aria-labelledby="fix-h">
-        <div className="block-h">
-          <h2 id="fix-h"><Ico name="edit" /> {bn ? 'একটি হিসাব ঠিক করুন' : 'Correct an entry'}</h2>
-          <span className="muted small">{bn ? 'হাতে লেখা হিসাব বদলানো যায়; আসলটা ইতিহাসে থাকে' : 'Hand-typed records can be fixed; the original stays in history'}</span>
-        </div>
-        <article className={`fx-card${voided ? ' bad' : ''}`}>
-          <div className="row">
-            <h3><Ico name="coins" /> {bn ? 'নগদ বিক্রি' : 'Cash sale'}</h3>
-            {voided ? <Stamp kind="trap" label={bn ? 'বাতিল' : 'Void'} land /> : versions.length > 1 ? <Stamp kind="watch" label={bn ? 'সংশোধিত' : 'Corrected'} land /> : <Stamp kind="info" label={bn ? 'হাতে লেখা' : 'Typed by hand'} />}
-          </div>
-          <ol className="fx-versions" aria-label={bn ? 'এই হিসাবের সব রূপ' : 'All versions of this record'}>
-            {versions.map((v, i) => {
-              const live = i === versions.length - 1 && !voided;
-              return (
-                <li key={i}>
-                  {live ? <b className="num pos">{taka(v.amount, lang)}</b> : <s className="num fx-old">{taka(v.amount, lang)}</s>}
-                  <small>{pick(v.when)}{v.reason ? ` · ${v.reason}` : ''}</small>
-                </li>
-              );
-            })}
-          </ol>
+      <div className="col-a">
+        <Figure label={bn ? 'আপনার ইতিহাসে হিসাব' : 'Records in your history'} value={digits(count, bn)}
+          say={{ en: 'Your history is verified. Every record is signed. Nothing has been changed in secret: every correction keeps the old value.', bn: 'আপনার ইতিহাস যাচাই করা। প্রতিটি হিসাব স্বাক্ষরিত। গোপনে কিছু বদলানো হয়নি: প্রতিটি সংশোধনে পুরোনো অঙ্ক থেকে যায়।' }}>
+          <Stamp kind="signed" land label={bn ? 'ইতিহাস যাচাই হয়েছে' : 'History verified'} />
+        </Figure>
 
-          {!voided && mode === 'idle' && (
-            <div className="fx-actions">
-              <button className="btn ghost" onClick={() => setMode('replace')}><Ico name="edit" size={18} /> {bn ? 'অঙ্ক বদলান' : 'Replace amount'}</button>
-              <button className="btn ghost" onClick={() => setMode('void')}><Ico name="x" size={18} /> {bn ? 'বাতিল করুন' : 'Void it'}</button>
+        <div className="folds">
+          <Fold key={String(wide)} open={wide} icon="edit" title={bn ? 'একটি হিসাব ঠিক করুন' : 'Correct an entry'}>
+            <div className={`entry${voided ? ' void' : ''}`}>
+              <div className="entry-top"><b>{bn ? 'নগদ বিক্রি' : 'Cash sale'}</b>
+                {voided ? <Stamp kind="trap" label={bn ? 'বাতিল' : 'Void'} land /> : versions.length > 1 ? <Stamp kind="watch" label={bn ? 'সংশোধিত' : 'Corrected'} land /> : <Stamp kind="info" label={bn ? 'হাতে লেখা' : 'Typed by hand'} />}</div>
+              <ol aria-label={bn ? 'এই হিসাবের সব রূপ' : 'All versions of this record'}>
+                {versions.map((v, i) => {
+                  const live = i === versions.length - 1 && !voided;
+                  return (
+                    <li key={i}>
+                      {live ? <b>{taka(v.amount, lang)}</b> : <s>{taka(v.amount, lang)}</s>}
+                      <small>{pick(v.when)}{v.reason ? ` · ${v.reason}` : ''}</small>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-          )}
-          {mode !== 'idle' && (
-            <div className="fx-form">
-              {mode === 'replace' && (
-                <label className="fx-field">
-                  <span>{bn ? 'সঠিক অঙ্ক (টাকা)' : 'Correct amount (Tk)'}</span>
-                  <input className="fx-input num" inputMode="numeric" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(''); }} aria-invalid={!!err} autoFocus />
+
+            {!voided && mode === 'idle' && (
+              <div className="act-row even">
+                <Action tone="quiet" icon="edit" onClick={() => setMode('replace')}>{bn ? 'অঙ্ক বদলান' : 'Replace amount'}</Action>
+                <Action tone="quiet" icon="x" onClick={() => setMode('void')}>{bn ? 'বাতিল করুন' : 'Void it'}</Action>
+              </div>
+            )}
+            {mode !== 'idle' && (
+              <div className="form">
+                {mode === 'replace' && (
+                  <label className="field">
+                    <span>{bn ? 'সঠিক অঙ্ক (টাকা)' : 'Correct amount (Tk)'}</span>
+                    <input className="input" inputMode="numeric" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(''); }} aria-invalid={!!err} autoFocus />
+                  </label>
+                )}
+                <label className="field">
+                  <span>{bn ? 'কারণ (ঐচ্ছিক)' : 'Reason (optional)'}</span>
+                  <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={bn ? 'যেমন: ভুল অঙ্ক লেখা হয়েছিল' : 'e.g. wrong amount typed'} />
                 </label>
-              )}
-              <label className="fx-field">
-                <span>{bn ? 'কারণ (ঐচ্ছিক)' : 'Reason (optional)'}</span>
-                <input className="fx-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={bn ? 'যেমন: ভুল অঙ্ক লেখা হয়েছিল' : 'e.g. wrong amount typed'} />
-              </label>
-            </div>
-          )}
-          {err && <span className="fx-err" role="alert"><Ico name="alert" size={16} /> {err}</span>}
-          {mode === 'replace' && (
-            <div className="fx-actions">
-              <button className="btn primary" onClick={saveReplace}><Ico name="check" size={18} /> {bn ? 'সংশোধন সংরক্ষণ' : 'Save correction'}</button>
-              <button className="btn ghost" onClick={close}>{bn ? 'থাক' : 'Cancel'}</button>
-            </div>
-          )}
-          {mode === 'void' && (
-            <div className="fx-actions">
-              <button className="btn danger" onClick={saveVoid}><Ico name="x" size={18} /> {bn ? 'হ্যাঁ, বাতিল করুন' : 'Yes, void it'}</button>
-              <button className="btn ghost" onClick={close}>{bn ? 'থাক' : 'Cancel'}</button>
-            </div>
-          )}
-          <p className="fx-note"><Ico name="shield" size={15} /> {bn ? 'আসল অঙ্কটি কখনো মোছে না। ঋণদাতা পাসপোর্টে সংশোধনের সংখ্যা দেখতে পান।' : 'The original amount is never erased. A lender sees how many corrections were made in the passport.'}</p>
-        </article>
-      </section>
-      </Fold>
+              </div>
+            )}
+            {err && <span className="err" role="alert"><Ico name="alert" size={16} /> {err}</span>}
+            {mode === 'replace' && (
+              <div className="act-row">
+                <Action icon="check" onClick={saveReplace}>{bn ? 'সংশোধন সংরক্ষণ' : 'Save correction'}</Action>
+                <Action tone="quiet" onClick={close}>{bn ? 'থাক' : 'Cancel'}</Action>
+              </div>
+            )}
+            {mode === 'void' && (
+              <div className="act-row">
+                <Action tone="danger" icon="x" onClick={saveVoid}>{bn ? 'হ্যাঁ, বাতিল করুন' : 'Yes, void it'}</Action>
+                <Action tone="quiet" onClick={close}>{bn ? 'থাক' : 'Cancel'}</Action>
+              </div>
+            )}
+            <p className="note">{bn ? 'আসল অঙ্কটি কখনো মোছে না। ঋণদাতা পাসপোর্টে সংশোধনের সংখ্যা দেখতে পান।' : 'The original amount is never erased. A lender sees how many corrections were made in the passport.'}</p>
+          </Fold>
+        </div>
+        <Action tone="quiet" icon="download" onClick={() => show('log')}>{bn ? 'স্বাক্ষরিত লগ নামান (নমুনা)' : 'Download signed log (sample)'}</Action>
+        <Sample on={flash === 'log'} text={{ en: 'Sample only: no file was made. A real log carries a signature a lender can check.', bn: 'নমুনা মাত্র: কোনো ফাইল তৈরি হয়নি। আসল লগে এমন স্বাক্ষর থাকবে যা ঋণদাতা যাচাই করতে পারেন।' }} />
+      </div>
     </div>
   );
 }

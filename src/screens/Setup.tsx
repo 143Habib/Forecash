@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Listen, Stamp } from '../components/Memo';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Listen, Money } from '../components/Memo';
+import { Action } from '../components/Kit';
 import { Ico, Sample, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { RESERVE, business } from '../data';
 import { taka, useLang } from '../i18n';
-import '../features.css';
 
 /* Five-step business setup. Values live in this screen's state; in the real app each step is saved as you go. */
 
@@ -94,159 +94,164 @@ export function Setup() {
 
   let body: ReactNode = null;
   if (step === 0) body = (
-    <div className="fx-form">
-      <label className="fx-field"><span>{bn ? 'ব্যবসার নাম' : 'Business name'} *</span>
-        <input className="fx-input" value={v.biz} onChange={(e) => { up('biz', e.target.value); setErr(''); }} aria-invalid={!!err} placeholder={bn ? 'যেমন: রহিম গার্মেন্টস' : 'e.g. Rahim Garments'} autoComplete="organization" /></label>
-      <label className="fx-field"><span>{bn ? 'আপনার নাম' : 'Your name'}</span>
-        <input className="fx-input" value={v.owner} onChange={(e) => up('owner', e.target.value)} autoComplete="name" /></label>
-      <label className="fx-field"><span>{bn ? 'শহর বা জেলা' : 'City or district'}</span>
-        <select className="fx-input" value={v.city} onChange={(e) => up('city', e.target.value)}>{CITIES.map((c) => <option key={c.en} value={c.en}>{pick(c)}</option>)}</select></label>
-      <div className="fx-field" style={{ gridColumn: '1 / -1' }}>
+    <div className="form">
+      <label className="field"><span>{bn ? 'ব্যবসার নাম' : 'Business name'} *</span>
+        <input className="input" value={v.biz} onChange={(e) => { up('biz', e.target.value); setErr(''); }} aria-invalid={!!err} placeholder={bn ? 'যেমন: রহিম গার্মেন্টস' : 'e.g. Rahim Garments'} autoComplete="organization" /></label>
+      <label className="field"><span>{bn ? 'আপনার নাম' : 'Your name'}</span>
+        <input className="input" value={v.owner} onChange={(e) => up('owner', e.target.value)} autoComplete="name" /></label>
+      <label className="field"><span>{bn ? 'শহর বা জেলা' : 'City or district'}</span>
+        <select className="input" value={v.city} onChange={(e) => up('city', e.target.value)}>{CITIES.map((c) => <option key={c.en} value={c.en}>{pick(c)}</option>)}</select></label>
+      <div className="field wide">
         <span id="kind-l">{bn ? 'কী ধরনের ব্যবসা?' : 'What kind of business?'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="kind-l">
-          {KINDS.map((k) => <button key={k.en} type="button" className="fx-chip" aria-pressed={v.kind === k.en} onClick={() => up('kind', k.en)}>{pick(k)}</button>)}
+        <div className="chips" role="group" aria-labelledby="kind-l">
+          {KINDS.map((k) => <button key={k.en} type="button" className="chip" aria-pressed={v.kind === k.en} onClick={() => up('kind', k.en)}>{pick(k)}</button>)}
         </div>
       </div>
     </div>
   );
   if (step === 1) body = (
-    <div className="fx-form" style={{ gridTemplateColumns: '1fr' }}>
-      <div className="fx-field">
+    <div className="form one">
+      <div className="field">
         <span id="prod-l">{bn ? 'আপনার পণ্য' : 'Your products'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="prod-l">
+        <div className="chips" role="group" aria-labelledby="prod-l">
           {v.products.length === 0 && <span className="muted small">{bn ? 'এখনো কিছু নেই' : 'None yet'}</span>}
           {v.products.map((p) => (
-            <button key={p} type="button" className="fx-chip" aria-pressed="true" onClick={() => up('products', v.products.filter((x) => x !== p))} aria-label={`${byEn(PRODUCT_IDEAS, p)}: ${bn ? 'সরান' : 'remove'}`}>
-              {byEn(PRODUCT_IDEAS, p)} <span className="fx-x"><Ico name="x" size={15} /></span>
+            <button key={p} type="button" className="chip" aria-pressed="true" onClick={() => up('products', v.products.filter((x) => x !== p))} aria-label={`${byEn(PRODUCT_IDEAS, p)}: ${bn ? 'সরান' : 'remove'}`}>
+              {byEn(PRODUCT_IDEAS, p)} <span><Ico name="x" size={15} /></span>
             </button>
           ))}
         </div>
       </div>
-      <form className="fx-ask" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }} onSubmit={(e) => { e.preventDefault(); addProduct(newProd); }}>
-        <input className="fx-input" value={newProd} onChange={(e) => setNewProd(e.target.value)} placeholder={bn ? 'পণ্যের নাম লিখুন' : 'Type a product name'} aria-label={bn ? 'নতুন পণ্য' : 'New product'} />
+      <form className="add-line two" onSubmit={(e) => { e.preventDefault(); addProduct(newProd); }}>
+        <input className="input" value={newProd} onChange={(e) => setNewProd(e.target.value)} placeholder={bn ? 'পণ্যের নাম লিখুন' : 'Type a product name'} aria-label={bn ? 'নতুন পণ্য' : 'New product'} />
         <button className="btn ghost" type="submit" disabled={!newProd.trim()}><Ico name="add" size={18} /> {bn ? 'যোগ' : 'Add'}</button>
       </form>
-      <div className="fx-field">
+      <div className="field">
         <span id="idea-l">{bn ? 'এক চাপে যোগ করুন' : 'Add with one tap'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="idea-l">
-          {PRODUCT_IDEAS.filter((p) => !v.products.includes(p.en)).map((p) => <button key={p.en} type="button" className="fx-chip" onClick={() => addProduct(p.en)}><Ico name="add" size={15} /> {pick(p)}</button>)}
+        <div className="chips" role="group" aria-labelledby="idea-l">
+          {PRODUCT_IDEAS.filter((p) => !v.products.includes(p.en)).map((p) => <button key={p.en} type="button" className="chip" onClick={() => addProduct(p.en)}><Ico name="add" size={15} /> {pick(p)}</button>)}
         </div>
       </div>
     </div>
   );
   if (step === 2) body = (
-    <div className="fx-form" style={{ gridTemplateColumns: '1fr' }}>
-      <div className="fx-field">
+    <div className="form one">
+      <div className="field">
         <span id="pay-l">{bn ? 'গ্রাহক কীভাবে টাকা দেন?' : 'How do customers pay you?'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="pay-l">
-          {PAY.map((p) => <button key={p.en} type="button" className="fx-chip" aria-pressed={v.pay.includes(p.en)} onClick={() => up('pay', toggle(v.pay, p.en))}>{v.pay.includes(p.en) && <Ico name="check" size={15} />} {pick(p)}</button>)}
+        <div className="chips" role="group" aria-labelledby="pay-l">
+          {PAY.map((p) => <button key={p.en} type="button" className="chip" aria-pressed={v.pay.includes(p.en)} onClick={() => up('pay', toggle(v.pay, p.en))}>{v.pay.includes(p.en) && <Ico name="check" size={15} />} {pick(p)}</button>)}
         </div>
       </div>
-      <label className="fx-field"><span>{bn ? 'কতজন কর্মী?' : 'How many staff?'}</span>
-        <input className="fx-input short num" inputMode="numeric" value={v.staff} onChange={(e) => up('staff', e.target.value)} /></label>
-      <div className="fx-field">
+      <label className="field"><span>{bn ? 'কতজন কর্মী?' : 'How many staff?'}</span>
+        <input className="input short" inputMode="numeric" value={v.staff} onChange={(e) => up('staff', e.target.value)} /></label>
+      <div className="field">
         <span id="days-l">{bn ? 'কোন কোন দিন খোলা?' : 'Which days are you open?'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="days-l">
-          {DAYS.map((d) => <button key={d.en} type="button" className="fx-chip" aria-pressed={v.days.includes(d.en)} onClick={() => up('days', toggle(v.days, d.en))}>{pick(d)}</button>)}
+        <div className="chips" role="group" aria-labelledby="days-l">
+          {DAYS.map((d) => <button key={d.en} type="button" className="chip" aria-pressed={v.days.includes(d.en)} onClick={() => up('days', toggle(v.days, d.en))}>{pick(d)}</button>)}
         </div>
       </div>
     </div>
   );
   if (step === 3) body = (
-    <div className="fx-form" style={{ gridTemplateColumns: '1fr' }}>
-      <label className="fx-field"><span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
-        <input className="fx-input short num" inputMode="numeric" value={v.reserve} onChange={(e) => up('reserve', e.target.value)} />
+    <div className="form one">
+      <label className="field"><span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
+        <input className="input short" inputMode="numeric" value={v.reserve} onChange={(e) => up('reserve', e.target.value)} />
         <small>{bn ? 'ক্যাশ এর নিচে নামার আগে Forecash সতর্ক করবে। অনেকে এক মাসের খরচের সমান রাখেন।' : 'Forecash warns you before cash drops below this. Many keep about one month of costs.'}</small></label>
-      <div className="fx-field">
+      <div className="field">
         <span id="goal-l">{bn ? 'কোনটা আপনার কাছে জরুরি?' : 'What matters most to you?'}</span>
-        <div className="fx-chips" role="group" aria-labelledby="goal-l">
-          {GOALS.map((g) => <button key={g.en} type="button" className="fx-chip" aria-pressed={v.goals.includes(g.en)} onClick={() => up('goals', toggle(v.goals, g.en))}>{v.goals.includes(g.en) && <Ico name="check" size={15} />} {pick(g)}</button>)}
+        <div className="chips" role="group" aria-labelledby="goal-l">
+          {GOALS.map((g) => <button key={g.en} type="button" className="chip" aria-pressed={v.goals.includes(g.en)} onClick={() => up('goals', toggle(v.goals, g.en))}>{v.goals.includes(g.en) && <Ico name="check" size={15} />} {pick(g)}</button>)}
         </div>
       </div>
     </div>
   );
   if (step === 4) body = (
-    <div className="fx-checks">
+    <div className="checks">
       {CONSENTS.map((c) => (
-        <label key={c.id} className="fx-check">
+        <label key={c.id} className="check-card">
           <input type="checkbox" checked={v.consent[c.id]} onChange={(e) => { up('consent', { ...v.consent, [c.id]: e.target.checked }); setErr(''); }} />
           <span><b>{pick(c.title)}{c.id === 'never' ? ' *' : ''}</b><small>{pick(c.small)}</small></span>
         </label>
       ))}
-      <p className="fx-note"><Ico name="sliders" size={15} /> {bn ? 'যেকোনো সময় সেটিংসে বদলাতে পারবেন।' : 'You can change these any time in Settings.'}</p>
+      <p className="note"><Ico name="sliders" size={15} /> {bn ? 'যেকোনো সময় সেটিংসে বদলাতে পারবেন।' : 'You can change these any time in Settings.'}</p>
     </div>
   );
 
   const yesNo = (b: boolean) => (b ? (bn ? 'হ্যাঁ' : 'Yes') : (bn ? 'না' : 'No'));
   const listOf = (list: Bi[], vals: string[]) => (vals.length ? vals.map((x) => byEn(list, x)).join(', ') : '—');
 
+  const lit = Math.min(step, STEPS.length);
   return (
-    <div className="page">
-      <section className="fig">
-        <div>
-          <span className="fig-label"><Ico name="flag" size={20} /> {bn ? 'ব্যবসা সেটআপ' : 'Business setup'}</span>
-          <b className="fig-num">{digits(Math.min(step + 1, STEPS.length), bn)}/{digits(STEPS.length, bn)}</b>
+    <div className="page cols setup">
+      <div className="col-a">
+        {/* The shop opens as the answers come in: each finished step lifts the shutter one fifth. */}
+        <div className="shopfront" style={{ '--up': lit / STEPS.length } as CSSProperties} role="img"
+          aria-label={bn ? `আপনার দোকান: ${digits(STEPS.length, true)} ধাপের ${digits(lit, true)}টি শেষ` : `Your shop: ${lit} of ${STEPS.length} steps done`}>
+          <div className="sf-sign"><b>{v.biz.trim() || (bn ? 'আপনার দোকান' : 'Your shop')}</b><small>{byEn(CITIES, v.city)}{v.kind ? ` · ${byEn(KINDS, v.kind)}` : ''}</small></div>
+          <div className="sf-bay">
+            <div className="sf-in">
+              <div className="sf-shelf">{(v.products.length ? v.products.slice(0, 4) : ['', '', '']).map((x, k) => <span key={x || k} className={x ? '' : 'blank'}>{x && byEn(PRODUCT_IDEAS, x)}</span>)}</div>
+              <div className="sf-counter"><span>{bn ? 'নিরাপদ সীমা' : 'Safe limit'}</span><b><Money n={reserveNum} /></b></div>
+            </div>
+            <div className="sf-shutter" />
+          </div>
+          <div className="sf-days">{DAYS.map((d) => <i key={d.en} className={v.days.includes(d.en) ? 'on' : ''} />)}</div>
         </div>
-        <div className="fig-side">
+      </div>
+
+      <section className="col-b" aria-labelledby="wiz-h">
+        <div className="wiz-top">
+          <ol className="wiz-steps" aria-label={bn ? 'সেটআপের অগ্রগতি' : 'Setup progress'}>
+            {STEPS.map((x, i) => (
+              <li key={x.id} className={i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
+                <button type="button" disabled={i >= step} onClick={() => go(i)} aria-label={`${digits(i + 1, bn)}. ${pick(x.label)}${i < step ? (bn ? ' (শেষ)' : ' (done)') : ''}`}><Ico name={i < step ? 'check' : x.icon} size={19} strokeWidth={i < step ? 2.6 : 1.9} /></button>
+              </li>
+            ))}
+          </ol>
           <Listen text={say} />
-          {done ? <Stamp kind="ok" big land label={bn ? 'সব শেষ' : 'All done'} /> : <Stamp kind="saved" big label={bn ? 'প্রতি ধাপে সংরক্ষিত' : 'Saved each step'} />}
         </div>
-      </section>
 
-      <section className="block" aria-labelledby="wiz-h">
-        <ol className="fx-steps" aria-label={bn ? 'সেটআপের অগ্রগতি' : 'Setup progress'}>
-          {STEPS.map((s, i) => (
-            <li key={s.id} className={i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
-              <span>{digits(i + 1, bn)}. {pick(s.label)}{i < step ? (bn ? ' (শেষ)' : ' (done)') : ''}</span>
-            </li>
-          ))}
-        </ol>
-
-        <div className="fx-card">
-          <h3 id="wiz-h" ref={headRef} tabIndex={-1}>
-            <Ico name={done ? 'check' : STEPS[step].icon} />
+        <div className="plate wiz">
+          <h2 id="wiz-h" ref={headRef} tabIndex={-1}>
             {done ? (bn ? 'সারাংশ' : 'Summary') : `${bn ? 'ধাপ' : 'Step'} ${digits(step + 1, bn)}: ${pick(STEPS[step].label)}`}
-          </h3>
+          </h2>
 
           {done ? (
             <>
-              <dl className="fields">
+              <dl className="facts">
                 <dt>{bn ? 'ব্যবসা' : 'Business'}</dt><dd>{v.biz || '—'}{v.kind ? ` · ${byEn(KINDS, v.kind)}` : ''}</dd>
                 <dt>{bn ? 'মালিক' : 'Owner'}</dt><dd>{v.owner || '—'} · {byEn(CITIES, v.city)}</dd>
                 <dt>{bn ? 'পণ্য' : 'Products'}</dt><dd>{listOf(PRODUCT_IDEAS, v.products)}</dd>
                 <dt>{bn ? 'টাকা আসে' : 'Paid by'}</dt><dd>{listOf(PAY, v.pay)}</dd>
                 <dt>{bn ? 'কর্মী' : 'Staff'}</dt><dd>{digits(latin(v.staff) || '0', bn)} · {digits(v.days.length, bn)} {bn ? 'দিন খোলা' : 'days open'}</dd>
-                <dt>{bn ? 'নিরাপদ সীমা' : 'Safe limit'}</dt><dd className="mono">{taka(reserveNum, lang)}</dd>
+                <dt>{bn ? 'নিরাপদ সীমা' : 'Safe limit'}</dt><dd>{taka(reserveNum, lang)}</dd>
                 <dt>{bn ? 'লক্ষ্য' : 'Goals'}</dt><dd>{listOf(GOALS, v.goals)}</dd>
                 <dt>{bn ? 'SMS পড়া' : 'Read SMS'}</dt><dd>{yesNo(v.consent.sms)}</dd>
                 <dt>{bn ? 'ভয়েস নোট' : 'Voice notes'}</dt><dd>{yesNo(v.consent.voice)}</dd>
                 <dt>{bn ? 'পাসপোর্ট শেয়ার' : 'Passport sharing'}</dt><dd>{yesNo(v.consent.passport)}</dd>
               </dl>
-              <div className="fx-actions">
-                <a className="btn primary" href="#/app/today"><Ico name="today" size={18} /> {bn ? 'আজ খুলুন' : 'Open Today'}</a>
-                <button className="btn ghost" onClick={() => { setV(SAMPLE); show('sample'); }}><Ico name="spark" size={18} /> {bn ? 'নমুনা ব্যবসা লোড করুন' : 'Load sample business'}</button>
-                <button className="btn ghost" onClick={() => go(0)}><Ico name="edit" size={18} /> {bn ? 'আবার দেখুন' : 'Edit answers'}</button>
+              <div className="act-row">
+                <Action icon="today" href="#/app/today">{bn ? 'আজ খুলুন' : 'Open Today'}</Action>
+                <Action tone="quiet" icon="edit" onClick={() => go(0)}>{bn ? 'আবার দেখুন' : 'Edit answers'}</Action>
+                <Action tone="text" onClick={() => { setV(SAMPLE); show('sample'); }}>{bn ? 'নমুনা ব্যবসা লোড করুন' : 'Load sample business'}</Action>
               </div>
-              <Sample on={flash === 'sample'} text={{ en: 'Sample business loaded: Rahim Garments, Cumilla.', bn: 'নমুনা ব্যবসা লোড হয়েছে: রহিম গার্মেন্টস, কুমিল্লা।' }} />
             </>
-          ) : body}
+          ) : <div className="wiz-body" key={step}>{body}</div>}
 
-          {err && <span className="fx-err" role="alert"><Ico name="alert" size={16} /> {err}</span>}
-
-          {!done && (
-            <div className="fx-wiz-nav">
-              <button className="btn ghost" onClick={() => go(step - 1)} disabled={step === 0}><Ico name="back" size={18} /> {bn ? 'পেছনে' : 'Back'}</button>
-              <button className="btn primary" onClick={next}>{step === STEPS.length - 1 ? (bn ? 'শেষ করুন' : 'Finish') : (bn ? 'পরের ধাপ' : 'Next')} <Ico name={step === STEPS.length - 1 ? 'check' : 'arrow'} size={18} /></button>
-            </div>
-          )}
+          {err && <span className="err" role="alert"><Ico name="alert" size={16} /> {err}</span>}
+          {!done && step === 0 && <Action tone="text" size="sm" onClick={() => { setV(SAMPLE); setErr(''); show('sample'); }}>{bn ? 'নমুনা ব্যবসা দিয়ে ভরুন' : 'Fill with sample business'}</Action>}
+          <Sample on={flash === 'sample'} text={{ en: 'Sample business loaded: Rahim Garments, Cumilla.', bn: 'নমুনা ব্যবসা লোড হয়েছে: রহিম গার্মেন্টস, কুমিল্লা।' }} />
         </div>
 
-        <div className="row">
-          <p className="fx-note"><Ico name="check" size={15} /> {bn ? 'প্রতিটি ধাপের পর সংরক্ষিত হয়। মাঝপথে বন্ধ করলেও পরে এখান থেকেই শুরু করবেন।' : 'Saved after every step. If you stop halfway, you carry on from here later.'}</p>
-          <Sample on={flash === 'saved'} text={{ en: 'Step saved on this screen (sample).', bn: 'ধাপটি এই স্ক্রিনে সংরক্ষিত (নমুনা)।' }} />
-        </div>
-        {!done && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => { setV(SAMPLE); setErr(''); show('sample'); }}><Ico name="spark" size={16} /> {bn ? 'নমুনা ব্যবসা দিয়ে ভরুন' : 'Fill with sample business'}</button>}
-        {!done && <Sample on={flash === 'sample'} text={{ en: 'Sample business loaded: Rahim Garments, Cumilla.', bn: 'নমুনা ব্যবসা লোড হয়েছে: রহিম গার্মেন্টস, কুমিল্লা।' }} />}
+        {!done && (
+          <div className="thumb-bar pair-bar">
+            <Action size="lg" tone="quiet" icon="back" onClick={() => go(step - 1)} disabled={step === 0}>{bn ? 'পেছনে' : 'Back'}</Action>
+            <Action size="lg" onClick={next} iconEnd={step === STEPS.length - 1 ? 'check' : 'arrow'}>{step === STEPS.length - 1 ? (bn ? 'শেষ করুন' : 'Finish') : (bn ? 'পরের ধাপ' : 'Next')}</Action>
+          </div>
+        )}
+        <p className="note" role="status">{flash === 'saved'
+          ? <><Ico name="check" size={16} strokeWidth={2.4} /> {bn ? 'ধাপটি এই স্ক্রিনে সংরক্ষিত (নমুনা)।' : 'Step saved on this screen (sample).'}</>
+          : (bn ? 'প্রতিটি ধাপের পর সংরক্ষিত হয়। মাঝপথে বন্ধ করলেও পরে এখান থেকেই শুরু করবেন।' : 'Saved after every step. If you stop halfway, you carry on from here later.')}</p>
       </section>
     </div>
   );

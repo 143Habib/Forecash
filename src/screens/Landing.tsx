@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, Logo } from '../components/Icon';
 import { CashTerrain } from '../components/CashTerrain';
-import { DayStrip, LangSwitch, Listen, ThemeSwitch } from '../components/Memo';
+import { LangSwitch, Listen } from '../components/Memo';
+import { LandingMore } from './LandingMore';
 import { RESERVE, dayDate, planA, project, realistic } from '../data';
-import { digits, fmtDate, taka, useLang } from '../i18n';
+import { fmtDate, taka, useLang } from '../i18n';
 import type { World } from '../world/world';
 import '../journey.css';
 
 const values = project(realistic);
 const rescued = project(planA);
 const breach = values.findIndex((v) => v < RESERVE);
-
-const SECTORS = [
-  ['shop', 'Small shops', 'মুদি দোকান'], ['truck', 'Street vendors', 'ফেরিওয়ালা'], ['coins', 'Garments & fabric', 'গার্মেন্টস ও কাপড়'],
-  ['cup', 'Tea stalls & food', 'চায়ের দোকান'], ['bolt', 'Repair & electrics', 'মেরামত'], ['wage', 'Rural workers', 'গ্রামের শ্রমিক'],
-] as const;
 
 function canRun3D(): boolean {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
@@ -46,7 +42,6 @@ export function Landing() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hud = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<'loading' | 'on' | 'off'>('loading');
-  const [past, setPast] = useState(false); // scrolled out of the 3D world: the header takes the page's own colours
   useReveal(root);
 
   useEffect(() => {
@@ -67,7 +62,6 @@ export function Landing() {
       h.classList.toggle('end', t > 6.2);
     };
     const onScroll = () => {
-      setPast(window.scrollY > el.offsetTop + el.offsetHeight - 60);
       if (!world) return;
       // Each chapter holds the view still while it is read, then the camera travels to the next.
       const vh = window.innerHeight, y = window.scrollY - el.offsetTop, chaps = [...el.querySelectorAll<HTMLElement>('.chap')];
@@ -76,7 +70,7 @@ export function Landing() {
         const top = chaps[i].offsetTop, dwell = Math.max(1, chaps[i].offsetHeight - vh);
         if (y < top) break;
         const k = (y - top) / dwell;
-        t = k <= 1 ? i - (i ? 0.12 : 0) + k * (i ? 0.24 : 0.12) : i + 0.12 + Math.min(1, (y - top - dwell) / vh) * (i === chaps.length - 1 ? 0.4 : 0.76);
+        t = k <= 1 ? i - (i ? 0.14 : 0) + k * (i ? 0.28 : 0.14) : i + 0.14 + Math.min(1, (y - top - dwell) / vh) * (i === chaps.length - 1 ? 0.16 : 0.72);
       }
       world.setT(t);
     };
@@ -90,8 +84,8 @@ export function Landing() {
         world = createWorld(cv, {
           cash: values, plan: rescued, reserve: RESERVE, reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches, onFrame,
           text: bn
-            ? { shop: 'রহিম গার্মেন্টস', flat: '৯%', flatSub: 'ফ্ল্যাট', real: '১৭.৫%', realSub: 'আসল বার্ষিক খরচ', steps: ['১ · আগে আদায়', '২ · বিল দুই ভাগ', '৩ · সস্তা ঋণ'], sms: '+ ৳১২,০০০', bill: '৳৪,২০,০০০' }
-            : { shop: 'RAHIM GARMENTS', flat: '9%', flatSub: 'flat', real: '17.5%', realSub: 'true yearly cost', steps: ['1 · Collect early', '2 · Split the bill', '3 · Fair loan'], sms: '+ Tk 12,000', bill: 'Tk 4,20,000' },
+            ? { shop: 'রহিম গার্মেন্টস', flat: '৯%', flatSub: 'ফ্ল্যাট', real: '১৭.৫%', realSub: 'আসল বার্ষিক খরচ', steps: ['১ · আগে আদায়', '২ · বিল দুই ভাগ', '৩ · সস্তা ঋণ'], sms: '+ ৳১২,০০০', smsSub: 'পেমেন্ট SMS', bill: '৳৪,২০,০০০', billSub: 'কাপড়ের বিল', voice: 'ভয়েস নোট', khata: 'খাতার পাতা' }
+            : { shop: 'RAHIM GARMENTS', flat: '9%', flatSub: 'flat', real: '17.5%', realSub: 'true yearly cost', steps: ['1 · Collect early', '2 · Split the bill', '3 · Fair loan'], sms: '+ Tk 12,000', smsSub: 'Payment SMS', bill: 'Tk 4,20,000', billSub: 'Fabric bill', voice: 'Voice note', khata: 'Khata page' },
         });
         onScroll(); io.observe(el); setMode('on');
       } catch { if (!gone) setMode('off'); }
@@ -106,23 +100,24 @@ export function Landing() {
   };
 
   return (
-    <div className="land" ref={root}>
-      <header className={`land-head over ${past ? 'past' : 'dark-band'}`}>
+    <div className="land dark-band" ref={root}>
+      <header className="land-head over">
         <div className="wrap memohead">
           <a className="brand" href="#/"><Logo size={34} /> Forecash</a>
           <nav aria-label={bn ? 'অংশ' : 'Sections'}>
             <a href="#how">{bn ? '৩০ দিনের যাত্রা' : 'The 30-day journey'}</a>
-            <a href="#fair">{bn ? 'ন্যায্য ঋণ' : 'Fair credit'}</a>
-            <a href="#try">{bn ? 'নিজে দেখুন' : 'Try it'}</a>
+            <a href="#inside">{bn ? 'চালিয়ে দেখুন' : 'Try it'}</a>
+            <a href="#truth">{bn ? 'ঋণের আসল খরচ' : 'True loan cost'}</a>
+            <a href="#trust">{bn ? 'প্রশ্ন' : 'Questions'}</a>
           </nav>
           <div className="tools">
-            <LangSwitch /><ThemeSwitch />
+            <LangSwitch />
             <a className="btn primary sm head-cta" href="#/app/today">{bn ? 'অ্যাপ খুলুন' : 'Open the app'}</a>
           </div>
         </div>
       </header>
 
-      <section className={`journey dark-band is-${mode}`} ref={journey} aria-label={bn ? 'একটি দোকানের আগামী ৩০ দিন' : 'One shop’s next 30 days'}>
+      <section className={`journey is-${mode}`} ref={journey} aria-label={bn ? 'একটি দোকানের আগামী ৩০ দিন' : 'One shop’s next 30 days'}>
         <div className="stage" aria-hidden="true">
           {mode !== 'on' && <CashTerrain />}
           {mode !== 'off' && <canvas ref={canvas} className="world" key={lang} />}
@@ -183,40 +178,10 @@ export function Landing() {
           <Chapter side="centre">
             <h2>{bn ? '২৩ ডিসেম্বর। দোকান খোলা, মাথা উঁচু।' : '23 December. Still open, still standing.'}</h2>
             <p>{bn ? 'রপ্তানির টাকা এল। মাঝখানের খাদটা রহিম পার হলো, কারণ সে আগেই দেখেছিল।' : 'The export order pays. Rahim crossed the gap because he saw it coming.'}</p>
-            <div className="lt-cta"><a className="btn primary" href="#/app/today">{bn ? 'অ্যাপ খুলুন' : 'Open the app'} <Icon name="arrow" size={18} /></a></div>
           </Chapter>
+          <LandingMore />
         </div>
       </section>
-
-      <section id="try" className="band band-strip rv" aria-labelledby="strip-h">
-        <div className="wrap">
-          <h2 className="band-h" id="strip-h">{bn ? 'এবার নিজে দেখুন।' : 'Now look for yourself.'}</h2>
-          <p className="sub">{bn ? 'যেকোনো দিনে আঙুল রাখুন। ওই দিন রহিমের হাতে কত থাকবে, দেখা যাবে।' : 'Touch any day to see how much cash Rahim will have.'}</p>
-          <DayStrip values={values} start={breach} label={bn ? 'আগামী ৩০ দিনের ক্যাশ' : 'Next 30 days of cash, sample business'} />
-        </div>
-      </section>
-
-      <section id="impact" className="band rv">
-        <div className="wrap">
-          <h2 className="band-h">{bn ? 'যে দোকানগুলো বাংলাদেশ চালায়, তাদের জন্য তৈরি।' : 'Made for the shops that keep Bangladesh running.'}</h2>
-          <ul className="sectors">{SECTORS.map(([ic, en, b]) => <li key={en}><Icon name={ic} size={18} /> {bn ? b : en}</li>)}</ul>
-          <div className="math">
-            <div className="calc">
-              <div><span>{bn ? 'বাংলাদেশে কুটির, ক্ষুদ্র ও মাঝারি প্রতিষ্ঠান' : 'Cottage, micro, small and medium businesses in Bangladesh'}</span><b>{bn ? '৭৮ লাখ+' : '7.8M+'}</b></div>
-              <div><span>{bn ? 'Forecash কত দিন আগে দেখে' : 'Days ahead Forecash looks'}</span><b>{digits(30, lang)}</b></div>
-              <div><span>{bn ? 'Forecash কতবার আপনার টাকা নাড়ায়' : 'Times Forecash moves your money'}</span><b>{digits(0, lang)}</b></div>
-            </div>
-            <p className="sub">{bn ? 'জাতিসংঘের টেকসই উন্নয়ন লক্ষ্য ৮.৩: ক্ষুদ্র ও মাঝারি ব্যবসার বৃদ্ধি ও আর্থিক সেবায় প্রবেশ। আমরা মাপি: আগে ধরা পড়া ঘাটতি, কম খরচের ঋণ, আর পাসপোর্ট দিয়ে পাওয়া ঋণ।' : 'UN SDG target 8.3: growth of micro, small and medium businesses and their access to financial services. We count cash gaps caught early, cheaper credit taken, and loans won with a passport.'}</p>
-          </div>
-        </div>
-      </section>
-
-      <footer className="band land-foot">
-        <div className="wrap">
-          <span><Logo size={22} /> © 2026 Forecash · {bn ? 'ওপেন সোর্স (MIT)' : 'Open source (MIT)'}</span>
-          <span className="muted">{bn ? 'নমুনা তথ্য · প্রোটোটাইপ' : 'Sample data · prototype'}</span>
-        </div>
-      </footer>
     </div>
   );
 }

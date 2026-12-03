@@ -1,9 +1,10 @@
-import { useContext, createContext, useState, type ReactNode } from 'react';
-import { CountUp, Listen, Stamp } from '../components/Memo';
+import { cashNow } from '../live';
+import { useContext, createContext, useEffect, useState, type ReactNode } from 'react';
+import { Stamp } from '../components/Memo';
+import { Action, Figure, Row, SectionHead, Seg, useWide } from '../components/Kit';
 import { Ico, Sample, SettingRow, Switch, digits, latin, useFlash, type Bi } from '../components/FxBits';
 import { RESERVE, business } from '../data';
 import { taka, useLang } from '../i18n';
-import '../features.css';
 
 /* Settings for the sample workspace. Every control works on this screen only; nothing is saved to a server. */
 
@@ -29,14 +30,19 @@ const SECTIONS: { id: string; icon: string; label: Bi }[] = [
 
 const CODES = ['7Q2K-91XD', 'M4TR-06HP', 'Z8VC-3L2N', 'B5QW-77FE', 'H1JD-K94S', 'R6PX-2YMA', 'U3NG-58CT', 'W9EL-0DZB'];
 
-const Open = createContext('profile');
+const Open = createContext<{ id: string | null; set: (id: string | null) => void }>({ id: 'profile', set: () => {} });
 
+// Wide screens show the list on the left and one section beside it; phones open the section in place.
 function Section({ id, icon, title, children }: { id: string; icon: string; title: string; children: ReactNode }) {
-  if (useContext(Open) !== id) return null;
+  const { id: openId, set } = useContext(Open);
+  const wide = useWide();
+  const open = openId === id;
+  if (wide && !open) return null;
   return (
-    <section className="block" id={`fx-s-${id}`} aria-labelledby={`fx-s-${id}-h`} style={{ scrollMarginTop: 72 }}>
-      <div className="block-h"><h2 id={`fx-s-${id}-h`}><Ico name={icon} /> {title}</h2></div>
-      <div>{children}</div>
+    <section className={`set-sec${open ? ' open' : ''}`} id={`fx-s-${id}`} aria-labelledby={`fx-s-${id}-h`}>
+      {wide ? <SectionHead id={`fx-s-${id}-h`} title={title} />
+        : <h2 id={`fx-s-${id}-h`}><button aria-expanded={open} onClick={() => set(open ? null : id)}><span className="row-ic"><Ico name={icon} size={20} /></span><span>{title}</span><Ico name="chevron" size={18} /></button></h2>}
+      {open && <div className="set-body">{children}</div>}
     </section>
   );
 }
@@ -99,54 +105,49 @@ export function Settings() {
   const [maxPush, setMaxPush] = useState(3);
   const [emailBills, setEmailBills] = useState(true);
 
-  const [openId, setOpenId] = useState('profile');
+  const wide = useWide();
+  const [openId, setOpenId] = useState<string | null>('profile');
+  useEffect(() => { if (wide && !openId) setOpenId('profile'); }, [wide, openId]);
 
   return (
-    <Open.Provider value={openId}>
-    <div className="page">
-      <section className="fig">
-        <div>
-          <span className="fig-label"><Ico name="sliders" size={20} /> {bn ? 'নিরাপদ সীমা' : 'Safe limit'}</span>
-          <CountUp className="fig-num" value={reserveNum} />
-        </div>
-        <div className="fig-side">
-          <Listen text={{ en: 'Your safe limit is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপদ সীমা পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই Forecash সতর্ক করে। দুই-ধাপ লগইন চালু আছে।' }} />
-          {twoStep ? <Stamp kind="signed" big land label={bn ? 'সুরক্ষিত' : 'Protected'} /> : <Stamp kind="watch" big land label={bn ? 'দুই-ধাপ চালু করুন' : 'Turn on 2-step'} />}
-        </div>
-      </section>
+    <Open.Provider value={{ id: openId, set: setOpenId }}>
+    <div className="page settings">
+      <Figure label={bn ? 'নিরাপদ সীমা' : 'Safe limit'} value={reserveNum}
+        say={{ en: 'Your safe limit is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপদ সীমা পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই Forecash সতর্ক করে। দুই-ধাপ লগইন চালু আছে।' }}>
+        {twoStep ? <Stamp kind="signed" land label={bn ? 'সুরক্ষিত' : 'Protected'} /> : <Stamp kind="watch" land label={bn ? 'দুই-ধাপ চালু করুন' : 'Turn on 2-step'} />}
+      </Figure>
 
-      <nav className="fx-jump" aria-label={bn ? 'সেটিংসের অংশ' : 'Settings sections'}>
-        <div className="fx-chips">
-          {SECTIONS.map((s) => <button key={s.id} className="fx-chip" aria-pressed={openId === s.id} onClick={() => setOpenId(s.id)}><Ico name={s.icon} size={16} /> {pick(s.label)}</button>)}
-        </div>
-      </nav>
-
+      <div className="set-grid">
+      {wide && <nav className="set-nav" aria-label={bn ? 'সেটিংসের অংশ' : 'Settings sections'}>
+        {SECTIONS.map((x) => <button key={x.id} className="tab" aria-current={openId === x.id ? 'true' : undefined} onClick={() => setOpenId(x.id)}><Ico name={x.icon} /> <span>{pick(x.label)}</span></button>)}
+      </nav>}
+      <div className="set-secs plate">
       <Section id="profile" icon="shop" title={bn ? 'ব্যবসার তথ্য' : 'Business profile'}>
-        <div className="fx-form">
-          <label className="fx-field"><span>{bn ? 'ব্যবসার নাম' : 'Business name'}</span><input className="fx-input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label className="fx-field"><span>{bn ? 'শহর' : 'City'}</span><input className="fx-input" value={city} onChange={(e) => setCity(e.target.value)} /></label>
-          <label className="fx-field">
+        <div className="form">
+          <label className="field"><span>{bn ? 'ব্যবসার নাম' : 'Business name'}</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="field"><span>{bn ? 'শহর' : 'City'}</span><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></label>
+          <label className="field">
             <span>{bn ? 'নিরাপদ সীমা (টাকা)' : 'Safe limit (Tk)'}</span>
-            <input className="fx-input num" inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} />
+            <input className="input" inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} />
             <small>{bn ? 'ক্যাশ এর নিচে নামার আগে সতর্কতা পাবেন' : 'You are warned before cash drops below this'}</small>
           </label>
         </div>
-        <div className="fx-actions" style={{ marginTop: 14 }}>
+        <div className="act-row">
           <button className="btn primary" onClick={() => show('profile')}><Ico name="check" size={18} /> {bn ? 'সংরক্ষণ' : 'Save'}</button>
           <Sample on={flash === 'profile'} text={{ en: 'Sample only: kept on this screen.', bn: 'নমুনা মাত্র: শুধু এই স্ক্রিনে রাখা হয়েছে।' }} />
         </div>
       </Section>
 
       <Section id="team" icon="users" title={bn ? 'দল ও ভূমিকা' : 'Team & roles'}>
-        <ul className="fx-members">
+        <ul className="members">
           {team.map((m) => (
             <li key={m.id}>
               <span className="av" aria-hidden="true">{(bn ? m.nameBn : m.name).charAt(0)}</span>
               <div className="lbl"><b>{bn ? m.nameBn : m.name}{m.you ? (bn ? ' (আপনি)' : ' (you)') : ''}</b><small className="muted"> · {pick(ROLES[m.role].can)}</small></div>
-              <div className="fx-actions">
+              <div className="act-row">
                 {m.role === 'owner' ? <Stamp kind="signed" label={pick(ROLES.owner.label)} /> : (
                   <>
-                    <select className="fx-input" value={m.role} aria-label={`${bn ? 'ভূমিকা' : 'Role'}: ${bn ? m.nameBn : m.name}`}
+                    <select className="input" value={m.role} aria-label={`${bn ? 'ভূমিকা' : 'Role'}: ${bn ? m.nameBn : m.name}`}
                       onChange={(e) => setTeam((t) => t.map((x) => (x.id === m.id ? { ...x, role: e.target.value as Role } : x)))}>
                       {(['bookkeeper', 'approver', 'viewer'] as const).map((r) => <option key={r} value={r}>{pick(ROLES[r].label)}</option>)}
                     </select>
@@ -162,47 +163,44 @@ export function Settings() {
             </li>
           ))}
         </ul>
-        <div className="fx-card" style={{ marginTop: 14 }}>
-          <h3><Ico name="link" /> {bn ? 'লিংক দিয়ে কাউকে যোগ করুন' : 'Invite someone by link'}</h3>
-          <div className="seg" role="group" aria-label={bn ? 'নতুন সদস্যের ভূমিকা' : 'Role for the new person'}>
-            {(['bookkeeper', 'approver', 'viewer'] as const).map((r) => (
-              <button key={r} aria-pressed={inviteRole === r} onClick={() => { setInviteRole(r); setInvite(false); }}>{pick(ROLES[r].label)}</button>
-            ))}
-          </div>
-          <span className="muted small">{pick(ROLES[inviteRole].can)}. {bn ? 'কেউ টাকা পাঠাতে পারেন না।' : 'Nobody can move money.'}</span>
+        <div className="inset">
+          <h3>{bn ? 'লিংক দিয়ে কাউকে যোগ করুন' : 'Invite someone by link'}</h3>
+          <Seg label={bn ? 'নতুন সদস্যের ভূমিকা' : 'Role for the new person'} value={inviteRole} onChange={(r) => { setInviteRole(r); setInvite(false); }}
+            options={(['bookkeeper', 'approver', 'viewer'] as const).map((r) => ({ id: r, label: pick(ROLES[r].label) }))} />
+          <span className="muted">{pick(ROLES[inviteRole].can)}. {bn ? 'কেউ টাকা পাঠাতে পারেন না।' : 'Nobody can move money.'}</span>
           {invite ? (
             <>
-              <span className="fx-token">fc.link/join/••••-7Q2K · {pick(ROLES[inviteRole].label)} · {bn ? '৭ দিন' : '7 days'}</span>
-              <div className="fx-actions">
+              <span className="token">fc.link/join/••••-7Q2K · {pick(ROLES[inviteRole].label)} · {bn ? '৭ দিন' : '7 days'}</span>
+              <div className="act-row">
                 <button className="btn ghost" onClick={() => show('invite')}><Ico name="copy" size={18} /> {bn ? 'লিংক কপি' : 'Copy link'}</button>
                 <Sample on={flash === 'invite'} text={{ en: 'Sample only: this invite link does not work.', bn: 'নমুনা মাত্র: এই আমন্ত্রণ লিংক কাজ করে না।' }} />
               </div>
             </>
           ) : (
-            <div className="fx-actions"><button className="btn primary" onClick={() => setInvite(true)}><Ico name="link" size={18} /> {bn ? 'আমন্ত্রণ লিংক তৈরি' : 'Make invite link'}</button></div>
+            <div className="act-row"><button className="btn primary" onClick={() => setInvite(true)}><Ico name="link" size={18} /> {bn ? 'আমন্ত্রণ লিংক তৈরি' : 'Make invite link'}</button></div>
           )}
         </div>
       </Section>
 
       <Section id="currency" icon="coins" title={bn ? 'মুদ্রা' : 'Currency'}>
         <SettingRow title={bn ? 'হিসাবের মুদ্রা' : 'Workspace currency'} desc={bn ? 'সব হিসাব টাকায় রাখা হয়' : 'All records are kept in taka'}>
-          <b className="mono">BDT · ৳</b>
+          <b>BDT · ৳</b>
         </SettingRow>
         <SettingRow title={bn ? 'আনুমানিক ডলার দেখান' : 'Show approximate USD'} desc={bn ? 'বিদেশি ক্রেতার সাথে কথা বলতে সুবিধা' : 'Handy when talking to buyers abroad'}>
           <Switch on={usd} onChange={setUsd} label={bn ? 'আনুমানিক ডলার দেখান' : 'Show approximate USD'} />
         </SettingRow>
         {usd && (
           <SettingRow title={bn ? 'আপনার রেট' : 'Your rate'} desc={bn ? 'রেট আপনি লেখেন; Forecash কোথাও থেকে রেট আনে না' : 'You type the rate; Forecash does not fetch rates'}>
-            <span className="fx-pct">
-              <span className="mono">1 USD =</span>
-              <input className="fx-input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} aria-label={bn ? 'এক ডলারে কত টাকা' : 'Taka per US dollar'} />
-              <span className="mono">Tk</span>
+            <span className="inline">
+              <span>1 USD =</span>
+              <input className="input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} aria-label={bn ? 'এক ডলারে কত টাকা' : 'Taka per US dollar'} />
+              <span>Tk</span>
             </span>
           </SettingRow>
         )}
-        <div className="fx-preview" style={{ marginTop: 12 }}>
-          <span className="muted small">{bn ? 'উদাহরণ: করিম টেক্সটাইলের বিল' : 'Example: Karim Textile bill'}</span>
-          <span className="fx-amt">{taka(420_000, lang)}{usd && rateNum > 0 && <span className="muted small"> {usdText(420_000)}</span>}</span>
+        <div className="peek">
+          <span className="muted">{bn ? 'উদাহরণ: করিম টেক্সটাইলের বিল' : 'Example: Karim Textile bill'}</span>
+          <span className="peek-amt">{taka(420_000, lang)}{usd && rateNum > 0 && <span className="muted"> {usdText(420_000)}</span>}</span>
         </div>
       </Section>
 
@@ -210,16 +208,12 @@ export function Settings() {
         <SettingRow title={bn ? 'দুই-ধাপ লগইন' : 'Two-step sign-in'} desc={bn ? 'নতুন ফোনে লগইনে SMS কোডও লাগবে' : 'A new phone also needs an SMS code to sign in'}>
           <Switch on={twoStep} onChange={setTwoStep} label={bn ? 'দুই-ধাপ লগইন' : 'Two-step sign-in'} />
         </SettingRow>
-        <div className="fx-set" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+        <div className="set-row tall">
           <div><b>{bn ? 'যেসব ফোনে লগইন আছে' : 'Signed-in phones'}</b><small>{bn ? 'চেনেন না এমন কিছু দেখলে লগআউট করুন' : 'Sign out anything you do not recognise'}</small></div>
-          <ul className="fx-list">
+          <ul className="rows">
             {phones.map((p) => (
-              <li key={p.id} className="fx-item">
-                <span className="ic"><Ico name="phone" /></span>
-                <div className="lbl"><b>{pick(p.name)}</b><small>{pick(p.where)}</small></div>
-                {p.here ? <Stamp kind="ok" label={bn ? 'এই ফোন' : 'This phone'} /> :
-                  <button className="btn ghost sm" onClick={() => { setPhones((ps) => ps.filter((x) => x.id !== p.id)); show('signout'); }}>{bn ? 'লগআউট' : 'Sign out'}</button>}
-              </li>
+              <Row key={p.id} icon="phone" title={pick(p.name)} sub={pick(p.where)} action={p.here ? <Stamp kind="ok" label={bn ? 'এই ফোন' : 'This phone'} /> :
+                  <Action tone="quiet" size="sm" onClick={() => { setPhones((ps) => ps.filter((x) => x.id !== p.id)); show('signout'); }}>{bn ? 'লগআউট' : 'Sign out'}</Action>} />
             ))}
           </ul>
           <Sample on={flash === 'signout'} text={{ en: 'Signed out on this screen (sample).', bn: 'এই স্ক্রিনে লগআউট হয়েছে (নমুনা)।' }} />
@@ -229,8 +223,8 @@ export function Settings() {
         </SettingRow>
         {codes && (
           <>
-            <ul className="fx-codes" aria-label={bn ? 'নমুনা ব্যাকআপ কোড' : 'Sample backup codes'}>{CODES.map((c) => <li key={c}>{c}</li>)}</ul>
-            <p className="fx-note" style={{ marginTop: 8 }}><Ico name="alert" size={15} /> {bn ? 'নমুনা কোড, কাজ করে না। আসল কোড একবারই দেখানো হয়।' : 'Sample codes; they do not work. Real codes are shown only once.'}</p>
+            <ul className="codes" aria-label={bn ? 'নমুনা ব্যাকআপ কোড' : 'Sample backup codes'}>{CODES.map((c) => <li key={c}>{c}</li>)}</ul>
+            <p className="note"><Ico name="alert" size={15} /> {bn ? 'নমুনা কোড, কাজ করে না। আসল কোড একবারই দেখানো হয়।' : 'Sample codes; they do not work. Real codes are shown only once.'}</p>
           </>
         )}
       </Section>
@@ -239,9 +233,9 @@ export function Settings() {
         <SettingRow title={bn ? 'টাকার অঙ্ক লুকান' : 'Hide amounts'} desc={bn ? 'দোকানে অন্যরা স্ক্রিন দেখলে অঙ্ক ঝাপসা থাকবে' : 'Blurs figures when others can see your screen at the shop'}>
           <Switch on={hide} onChange={setHide} label={bn ? 'টাকার অঙ্ক লুকান' : 'Hide amounts'} />
         </SettingRow>
-        <div className={`fx-preview${hide ? ' fx-blur' : ''}`} style={{ margin: '12px 0' }}>
-          <span className="muted small">{bn ? 'নমুনা: আজ হাতে ক্যাশ' : 'Preview: cash in hand today'}</span>
-          <span className="fx-amt" aria-hidden={hide}>{taka(150_000, lang)}</span>
+        <div className={`peek${hide ? ' blur' : ''}`}>
+          <span className="muted">{bn ? 'নমুনা: আজ হাতে ক্যাশ' : 'Preview: cash in hand today'}</span>
+          <span className="peek-amt" aria-hidden={hide}>{taka(cashNow(), lang)}</span>
           {hide && <span className="sr">{bn ? 'অঙ্ক লুকানো' : 'Amount hidden'}</span>}
         </div>
         <SettingRow title={bn ? 'অ্যাপ লক' : 'App lock'} desc={bn ? 'খুলতে পিন বা আঙুলের ছাপ লাগবে' : 'Needs your PIN or fingerprint to open'}>
@@ -251,7 +245,7 @@ export function Settings() {
 
       <Section id="data" icon="download" title={bn ? 'তথ্য' : 'Data'}>
         <SettingRow title={bn ? 'আপনার তথ্য নামান' : 'Download your data'} desc={bn ? 'তথ্য সবসময় আপনার' : 'Your records are always yours'}>
-          <div className="fx-actions">
+          <div className="act-row">
             <button className="btn ghost sm" onClick={() => show('pdf')}><Ico name="download" size={16} /> {bn ? 'PDF রিপোর্ট' : 'PDF report'}</button>
             <button className="btn ghost sm" onClick={() => show('json')}><Ico name="download" size={16} /> {bn ? 'JSON ব্যাকআপ' : 'JSON backup'}</button>
           </div>
@@ -264,7 +258,7 @@ export function Settings() {
           {cleared ? (
             <button className="btn ghost sm" onClick={() => setCleared(false)}>{bn ? 'ফিরিয়ে আনুন' : 'Restore'}</button>
           ) : confirmClear ? (
-            <div className="fx-actions">
+            <div className="act-row">
               <button className="btn danger sm" onClick={() => { setCleared(true); setConfirmClear(false); }}>{bn ? 'হ্যাঁ, মুছুন' : 'Yes, clear'}</button>
               <button className="btn ghost sm" onClick={() => setConfirmClear(false)}>{bn ? 'থাক' : 'Keep'}</button>
             </div>
@@ -272,7 +266,7 @@ export function Settings() {
             <button className="btn ghost sm" onClick={() => setConfirmClear(true)}><Ico name="trash" size={16} /> {bn ? 'মুছুন' : 'Clear data'}</button>
           )}
         </SettingRow>
-        {confirmClear && <p className="fx-note"><Ico name="alert" size={15} /> {bn ? 'সব হিসাব সরিয়ে রাখা হবে। সোম ২৮ ডিসেম্বর পর্যন্ত ফিরিয়ে আনতে পারবেন।' : 'All records will be put aside. You can restore them until Mon 28 Dec.'}</p>}
+        {confirmClear && <p className="note"><Ico name="alert" size={15} /> {bn ? 'সব হিসাব সরিয়ে রাখা হবে। সোম ২৮ ডিসেম্বর পর্যন্ত ফিরিয়ে আনতে পারবেন।' : 'All records will be put aside. You can restore them until Mon 28 Dec.'}</p>}
         {cleared && <Sample on text={{ en: 'Sample only: cleared on this screen. Restorable until Mon 28 Dec.', bn: 'নমুনা মাত্র: এই স্ক্রিনে মোছা হয়েছে। সোম ২৮ ডিসেম্বর পর্যন্ত ফেরানো যাবে।' }} />}
       </Section>
 
@@ -286,16 +280,16 @@ export function Settings() {
             <Switch on={morning} onChange={setMorning} label={bn ? 'সকালের সারাংশ' : 'Morning summary'} />
           </SettingRow>
         )}
-        <div className="fx-set" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+        <div className="set-row tall">
           <div><b>{bn ? 'অন্য টুলের জন্য শুধু-দেখার টোকেন' : 'Read-only access token for other tools'}</b><small>{bn ? 'অঙ্ক দেখতে পারে; হিসাব বদলাতে বা টাকা পাঠাতে কখনো পারে না' : 'Can see figures; can never change records or move money'}</small></div>
           {token ? (
-            <div className="fx-card">
-              <span className="fx-token" aria-label={bn ? 'লুকানো টোকেন, শেষে 7Q2K' : 'Masked token ending 7Q2K'}>fc_ro_••••••••••••7Q2K</span>
-              <span className="muted small">{bn ? 'তৈরি শনি ২৮ নভে ২০২৬ · শেষ শুক্র ২৬ ফেব্রু ২০২৭ (৯০ দিন)' : 'Made Sat 28 Nov 2026 · ends Fri 26 Feb 2027 (90 days)'}</span>
-              <div className="fx-actions"><button className="btn danger sm" onClick={() => { setToken(false); show('revoked'); }}><Ico name="x" size={16} /> {bn ? 'বাতিল করুন' : 'Revoke'}</button></div>
+            <div className="inset">
+              <span className="token" aria-label={bn ? 'লুকানো টোকেন, শেষে 7Q2K' : 'Masked token ending 7Q2K'}>fc_ro_••••••••••••7Q2K</span>
+              <span className="muted">{bn ? 'তৈরি শনি ২৮ নভে ২০২৬ · শেষ শুক্র ২৬ ফেব্রু ২০২৭ (৯০ দিন)' : 'Made Sat 28 Nov 2026 · ends Fri 26 Feb 2027 (90 days)'}</span>
+              <div className="act-row"><button className="btn danger sm" onClick={() => { setToken(false); show('revoked'); }}><Ico name="x" size={16} /> {bn ? 'বাতিল করুন' : 'Revoke'}</button></div>
             </div>
           ) : (
-            <div className="fx-actions">
+            <div className="act-row">
               <button className="btn ghost" onClick={() => setToken(true)}><Ico name="key" size={18} /> {bn ? '৯০ দিনের টোকেন তৈরি' : 'Create 90-day token'}</button>
               <Sample on={flash === 'revoked'} text={{ en: 'Token revoked (sample).', bn: 'টোকেন বাতিল হয়েছে (নমুনা)।' }} />
             </div>
@@ -308,26 +302,28 @@ export function Settings() {
           <Switch on={quiet} onChange={setQuiet} label={bn ? 'নীরব সময়' : 'Quiet hours'} />
         </SettingRow>
         {quiet && (
-          <div className="fx-set">
+          <div className="set-row">
             <div><b>{bn ? 'কখন থেকে কখন' : 'From and to'}</b><small>{bn ? 'রাত ৯টা থেকে সকাল ৮টা' : '9 pm to 8 am'}</small></div>
-            <span className="fx-pct">
-              <input className="fx-input" type="time" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={bn ? 'শুরু' : 'Starts'} />
+            <span className="inline">
+              <input className="input" type="time" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={bn ? 'শুরু' : 'Starts'} />
               <Ico name="arrow" size={16} />
-              <input className="fx-input" type="time" value={to} onChange={(e) => setTo(e.target.value)} aria-label={bn ? 'শেষ' : 'Ends'} />
+              <input className="input" type="time" value={to} onChange={(e) => setTo(e.target.value)} aria-label={bn ? 'শেষ' : 'Ends'} />
             </span>
           </div>
         )}
         <SettingRow title={bn ? 'দিনে সর্বোচ্চ নোটিফিকেশন' : 'Most pushes a day'} desc={bn ? 'জরুরি ক্যাশ সতর্কতা সবসময় আসবে' : 'Urgent cash alerts always come through'}>
-          <span className="fx-stepper">
-            <button className="fx-icon-btn" onClick={() => setMaxPush((n) => Math.max(1, n - 1))} disabled={maxPush <= 1} aria-label={bn ? 'কমান' : 'Fewer'}><Ico name="minus" /></button>
+          <span className="stepper">
+            <button className="icon-btn" onClick={() => setMaxPush((n) => Math.max(1, n - 1))} disabled={maxPush <= 1} aria-label={bn ? 'কমান' : 'Fewer'}><Ico name="minus" /></button>
             <output aria-live="polite">{digits(maxPush, bn)}</output>
-            <button className="fx-icon-btn" onClick={() => setMaxPush((n) => Math.min(5, n + 1))} disabled={maxPush >= 5} aria-label={bn ? 'বাড়ান' : 'More'}><Ico name="add" /></button>
+            <button className="icon-btn" onClick={() => setMaxPush((n) => Math.min(5, n + 1))} disabled={maxPush >= 5} aria-label={bn ? 'বাড়ান' : 'More'}><Ico name="add" /></button>
           </span>
         </SettingRow>
         <SettingRow title={bn ? 'ইমেইলে বিলের মনে করানো' : 'Email bill reminders'} desc={bn ? 'বিলের শেষ দিনের ২ দিন আগে' : '2 days before a bill is due'}>
           <Switch on={emailBills} onChange={setEmailBills} label={bn ? 'ইমেইলে বিলের মনে করানো' : 'Email bill reminders'} />
         </SettingRow>
       </Section>
+      </div>
+      </div>
     </div>
     </Open.Provider>
   );

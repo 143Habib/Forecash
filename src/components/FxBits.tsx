@@ -56,9 +56,9 @@ export function Switch({ on, onChange, label, words }: { on: boolean; onChange: 
   const bn = lang === 'bn';
   const [onW, offW] = words ?? [{ en: 'On', bn: 'চালু' }, { en: 'Off', bn: 'বন্ধ' }];
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className="fx-switch" onClick={() => onChange(!on)}>
-      <span className="fx-track" aria-hidden="true"><i /></span>
-      <span className="fx-sw-word" aria-hidden="true">{on ? (bn ? onW.bn : onW.en) : (bn ? offW.bn : offW.en)}</span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className="switch" onClick={() => onChange(!on)}>
+      <span className="switch-track" aria-hidden="true"><i /></span>
+      <span className="switch-word" aria-hidden="true">{on ? (bn ? onW.bn : onW.en) : (bn ? offW.bn : offW.en)}</span>
     </button>
   );
 }
@@ -66,7 +66,7 @@ export function Switch({ on, onChange, label, words }: { on: boolean; onChange: 
 /** One settings line: title and help on the left, the control on the right. */
 export function SettingRow({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <div className="fx-set">
+    <div className="set-row">
       <div><b>{title}</b>{desc && <small>{desc}</small>}</div>
       {children}
     </div>
@@ -91,5 +91,5 @@ export function Sample({ on, text }: { on: boolean; text?: Bi }) {
   const { lang } = useLang();
   if (!on) return null;
   const t = text ?? { en: 'Sample only: nothing was sent or stored.', bn: 'নমুনা মাত্র: কিছুই পাঠানো বা জমা হয়নি।' };
-  return <span className="fx-sample" role="status"><Ico name="check" size={15} strokeWidth={2.4} /> {lang === 'bn' ? t.bn : t.en}</span>;
+  return <span className="sample" role="status"><Ico name="check" size={15} strokeWidth={2.4} /> {lang === 'bn' ? t.bn : t.en}</span>;
 }

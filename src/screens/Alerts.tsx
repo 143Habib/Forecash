@@ -1,14 +1,12 @@
-import { useState } from 'react';
-import { Icon } from '../components/Icon';
-import { Listen, Stamp, type StampKind } from '../components/Memo';
+import { useState, type ReactNode } from 'react';
+import { Stamp } from '../components/Memo';
+import { Action, Figure, SectionHead, Seg, type Tone } from '../components/Kit';
 import { Ico, Switch } from '../components/FxBits';
 import { sampleOnly, toast } from '../components/Toast';
 import { inbox } from '../data';
 import { digits, useLang } from '../i18n';
-import '../features.css';
-import '../extend.css';
 
-const KIND: Record<string, StampKind> = { Alert: 'short', Watch: 'watch', Reminder: 'due', Info: 'info' };
+const LOOK: Record<string, { icon: string; tone: Tone }> = { Alert: { icon: 'alert', tone: 'bad' }, Watch: { icon: 'eye', tone: 'warn' }, Reminder: { icon: 'clock', tone: 'warn' }, Info: { icon: 'chart', tone: 'plain' } };
 const BN: Record<string, string> = { Alert: 'সতর্ক', Watch: 'নজরে', Reminder: 'মনে করান', Info: 'তথ্য' };
 
 type RuleId = 'bills' | 'overdue' | 'cashlow' | 'approval' | 'device' | 'dup' | 'weekly' | 'quiet' | 'cap' | 'privacy' | 'aloud';
@@ -48,86 +46,73 @@ export function Alerts() {
       return <Stamp kind={a.act === 'paid' ? 'paid' : 'saved'} land label={label} />;
     }
     switch (a.act) {
-      case 'plan': return <a className="btn ghost sm" href="#/app/radar" onClick={() => read(a.id)}>{bn ? 'সমাধান দেখুন' : 'See plan'} <Icon name="arrow" size={15} /></a>;
-      case 'approve': return <a className="btn ghost sm" href="#/app/bills" onClick={() => read(a.id)}>{bn ? 'দেখুন' : 'Review'} <Icon name="arrow" size={15} /></a>;
-      case 'paid': return <button className="btn primary sm" onClick={() => act(a.id)}><Icon name="check" size={15} /> {bn ? 'পরিশোধ হয়েছে' : 'Mark paid'}</button>;
-      case 'remind': return <button className="btn primary sm" onClick={() => { act(a.id); sampleOnly(bn); }}><Icon name="send" size={15} /> {bn ? 'মনে করান' : 'Remind'}</button>;
-      case 'dup': return <button className="btn ghost sm" onClick={() => act(a.id)}><Ico name="copy" size={15} /> {bn ? 'একটি রাখুন' : 'Keep one'}</button>;
+      case 'plan': return <Action size="sm" iconEnd="arrow" href="#/app/radar" onClick={() => read(a.id)}>{bn ? 'সমাধান দেখুন' : 'See plan'}</Action>;
+      case 'approve': return <Action tone="quiet" size="sm" iconEnd="arrow" href="#/app/bills" onClick={() => read(a.id)}>{bn ? 'দেখুন' : 'Review'}</Action>;
+      case 'paid': return <Action tone="quiet" size="sm" icon="check" onClick={() => act(a.id)}>{bn ? 'পরিশোধ হয়েছে' : 'Mark paid'}</Action>;
+      case 'remind': return <Action tone="quiet" size="sm" icon="send" onClick={() => { act(a.id); sampleOnly(bn); }}>{bn ? 'মনে করান' : 'Remind'}</Action>;
+      case 'dup': return <Action tone="quiet" size="sm" icon="copy" onClick={() => act(a.id)}>{bn ? 'একটি রাখুন' : 'Keep one'}</Action>;
       default: return null;
     }
   };
 
+  const rule = (r: (typeof WHAT)[number], extra?: ReactNode) => (
+    <li key={r.id} className="rule">
+      <span className="row-ic"><Ico name={r.icon} size={20} /></span>
+      <span className="row-txt"><b>{bn ? r.bn : r.en}</b><small>{bn ? r.subBn : r.sub}</small></span>
+      <Switch on={rules[r.id]} onChange={flip(r.id)} label={bn ? r.bn : r.en} />
+      {extra}
+    </li>
+  );
+
   return (
-    <div className="page">
-      <section className="fig">
-        <div>
-          <h2 className="fig-title"><Icon name="bell" size={22} /> {bn ? 'নতুন সতর্কতা' : 'New alerts'} {n > 0 ? <span className="count-chip">{bn ? `${digits(n, lang)}টি নতুন` : `${n} new`}</span> : <Stamp kind="ok" land label={bn ? 'সব পড়া' : 'All read'} />}</h2>
-        </div>
-        <div className="fig-side">
-          <Listen text={{ en: 'Three new alerts. Cash falls below your safe limit on Friday the fourth of December. The Sadar Transport bill is due in two days. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে। সদর ট্রান্সপোর্টের বিল দুই দিনের মধ্যে দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }} />
-        </div>
-      </section>
+    <div className="page alerts-page">
+      <Figure label={bn ? 'নতুন সতর্কতা' : 'New alerts'} value={digits(n, lang)}
+        say={{ en: 'Three new alerts. Cash falls below your safe limit on Friday the fourth of December. The Sadar Transport bill is due in two days. Nupur Boutique is twelve days overdue.', bn: 'তিনটি নতুন সতর্কতা। চার ডিসেম্বর শুক্রবার ক্যাশ নিরাপদ সীমার নিচে নামবে। সদর ট্রান্সপোর্টের বিল দুই দিনের মধ্যে দিতে হবে। নুপুর বুটিক বারো দিন দেরি করছে।' }}>
+        {n === 0 && <Stamp kind="ok" land label={bn ? 'সব পড়া' : 'All read'} />}
+      </Figure>
 
-      <section className="block">
-        <div className="block-h">
-          <div className="seg" role="group" aria-label={bn ? 'সতর্কতার পাতা' : 'Alerts view'}>
-            <button aria-pressed={tab === 'inbox'} onClick={() => setTab('inbox')}><Icon name="bell" size={17} /> {bn ? 'ইনবক্স' : 'Inbox'}{n > 0 && <span className="mono"> · {digits(n, lang)}</span>}</button>
-            <button aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}><Ico name="sliders" size={17} /> {bn ? 'নিয়ম' : 'Rules'}</button>
-          </div>
-          {tab === 'inbox'
-            ? <button className="xt-undo" disabled={!n} onClick={() => setUnread(Object.fromEntries(inbox.map((a) => [a.id, false])))}>{bn ? 'সব পড়া হয়েছে' : 'Mark all read'}</button>
-            : <span className="muted small">{bn ? 'অ্যাপে, ফোনে, টেলিগ্রাম বা ইমেইলে' : 'In the app, on your phone, Telegram or email'}</span>}
+      <div className="bar-line">
+        <Seg label={bn ? 'সতর্কতার পাতা' : 'Alerts view'} value={tab} onChange={setTab} options={[{ id: 'inbox', icon: 'bell', label: bn ? 'ইনবক্স' : 'Inbox' }, { id: 'rules', icon: 'sliders', label: bn ? 'নিয়ম' : 'Rules' }]} />
+        {tab === 'inbox' && <Action tone="text" size="sm" disabled={!n} onClick={() => setUnread(Object.fromEntries(inbox.map((a) => [a.id, false])))}>{bn ? 'সব পড়া হয়েছে' : 'Mark all read'}</Action>}
+      </div>
+
+      {tab === 'inbox' && (
+        <ul className="inbox">
+          {inbox.map((a) => (
+            <li key={a.id} className={unread[a.id] ? 'unread' : ''}>
+              <span className={`row-ic tone-${LOOK[a.level].tone}`}><Ico name={LOOK[a.level].icon} size={20} /></span>
+              <button className="inbox-open" onClick={() => read(a.id)} aria-label={`${unread[a.id] ? (bn ? 'নতুন: ' : 'Unread: ') : ''}${bn ? a.titleBn : a.title}`}>
+                <b>{bn ? a.titleBn : a.title}</b>
+                <p>{bn ? a.bodyBn : a.body}</p>
+                <small>{bn ? BN[a.level] : a.level} · {bn ? a.timeBn : a.time}</small>
+              </button>
+              {a.act && <div className="row-act">{action(a)}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {tab === 'rules' && (
+        <div className="even-cols">
+          <section className="sec"><SectionHead title={bn ? 'কী জানাবে' : 'What to tell me'} />
+            <ul className="rules plate">
+              {WHAT.map((r) => rule(r, r.id === 'bills' && (
+                <span className="chips" role="group" aria-label={bn ? 'কত দিন আগে' : 'Days before'}>
+                  {[7, 3, 1].map((d) => (
+                    <button key={d} className="chip" aria-pressed={days.includes(d)} disabled={!rules.bills} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>
+                      {bn ? `${digits(d, lang)} দিন` : `${d} day${d > 1 ? 's' : ''}`}
+                    </button>
+                  ))}
+                </span>
+              )))}
+            </ul>
+          </section>
+          <section className="sec"><SectionHead title={bn ? 'কখন ও কীভাবে' : 'When and how'} note={bn ? 'অ্যাপে, ফোনে, টেলিগ্রাম বা ইমেইলে' : 'In the app, on your phone, Telegram or email'} />
+            <ul className="rules plate">{HOW.map((r) => rule(r))}</ul>
+            <p className="note">{bn ? 'প্রতিটি ঘাটতির জন্য একবার; পরিস্থিতি স্পষ্টভাবে খারাপ হলে তবেই আবার।' : 'One alert per cash gap, sent again only if it clearly gets worse.'}</p>
+          </section>
         </div>
-
-        {tab === 'inbox' && (
-          <ul className="xt-inbox">
-            {inbox.map((a) => (
-              <li key={a.id} className={unread[a.id] ? 'unread' : ''}>
-                <span className="xt-unread" aria-hidden="true" />
-                <button className="xt-open" onClick={() => read(a.id)} aria-label={`${unread[a.id] ? (bn ? 'নতুন: ' : 'Unread: ') : ''}${bn ? a.titleBn : a.title}`}>
-                  <span className="xt-top"><Stamp kind={KIND[a.level]} label={bn ? BN[a.level] : a.level} /><b>{bn ? a.titleBn : a.title}</b></span>
-                  <p>{bn ? a.bodyBn : a.body}</p>
-                </button>
-                <small className="t">{bn ? a.timeBn : a.time}</small>
-                {a.act && <span className="xt-act">{action(a)}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {tab === 'rules' && (
-          <div className="xt-grid2">
-            <div className="xt-rules">
-              <p className="xt-sub">{bn ? 'কী জানাবে' : 'What to tell me'}</p>
-              {WHAT.map((r) => (
-                <div key={r.id} className="xt-rule">
-                  <div><Ico name={r.icon} size={20} /><span><b>{bn ? r.bn : r.en}</b><small>{bn ? r.subBn : r.sub}</small></span></div>
-                  {r.id === 'bills' && (
-                    <span className="xt-days" role="group" aria-label={bn ? 'কত দিন আগে' : 'Days before'}>
-                      {[7, 3, 1].map((d) => (
-                        <button key={d} aria-pressed={days.includes(d)} disabled={!rules.bills} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>
-                          {bn ? `${digits(d, lang)} দিন` : `${d} d`}
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                  <Switch on={rules[r.id]} onChange={flip(r.id)} label={bn ? r.bn : r.en} />
-                </div>
-              ))}
-            </div>
-            <div className="xt-rules">
-              <p className="xt-sub">{bn ? 'কখন ও কীভাবে' : 'When and how'}</p>
-              {HOW.map((r) => (
-                <div key={r.id} className="xt-rule">
-                  <div><Ico name={r.icon} size={20} /><span><b>{bn ? r.bn : r.en}</b><small>{bn ? r.subBn : r.sub}</small></span></div>
-                  <Switch on={rules[r.id]} onChange={flip(r.id)} label={bn ? r.bn : r.en} />
-                </div>
-              ))}
-              <p className="xt-note" style={{ marginTop: 12 }}><Icon name="bell" size={16} /> {bn ? 'প্রতিটি ঘাটতির জন্য একবার; পরিস্থিতি স্পষ্টভাবে খারাপ হলে তবেই আবার।' : 'One alert per cash gap, sent again only if it clearly gets worse.'}</p>
-            </div>
-          </div>
-        )}
-      </section>
+      )}
     </div>
   );
 }

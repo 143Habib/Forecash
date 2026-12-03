@@ -55,7 +55,14 @@ export function CountUp({ value, className = '', ms = 1100 }: { value: number; c
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); from.current = value; };
   }, [value, ms]);
-  return <b className={className} aria-label={taka(value, lang)}><span aria-hidden="true">{taka(Math.round(shown / 50) * 50 === Math.round(value / 50) * 50 ? value : shown, lang)}</span></b>;
+  return <b className={className} aria-label={taka(value, lang)}><span aria-hidden="true"><Money n={Math.round(shown / 50) * 50 === Math.round(value / 50) * 50 ? value : shown} /></span></b>;
+}
+
+/** Taka with the currency mark set apart, so the digits lead. */
+export function Money({ n }: { n: number }) {
+  const { lang } = useLang();
+  const m = taka(n, lang).match(/^(−?)(Tk|৳)\s?(.*)$/)!;
+  return <>{m[1]}<i className="cur">{m[2]}</i>{m[3]}</>;
 }
 
 /* ---------- Small world pieces ---------- */
@@ -125,7 +132,9 @@ export function Listen({ text, label = true }: { text: { en: string; bn: string 
 
 const fmtDay = (d: number, lang: Lang) => fmtDate(dayDate(d), lang);
 
-export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { values: number[]; start?: number; label?: string }) {
+export type DayEvent = { day: number; label: string; amount: number; icon: string };
+
+export function DayStrip({ values, start, label = 'Next 30 days of cash', events = [] }: { values: number[]; start?: number; label?: string; events?: DayEvent[] }) {
   const { lang } = useLang();
   const breach = values.findIndex((v) => v < RESERVE);
   const [active, setActive] = useState(start ?? (breach > 0 ? breach : 0));
@@ -138,12 +147,13 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
   const v = values[active];
   const below = v < RESERVE;
   const n = values.length;
+  const why = events.filter((e) => e.day === active);
 
   useEffect(() => { if (start !== undefined) setActive(start); }, [start]);
 
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     const r = box.current!.getBoundingClientRect();
-    const i = Math.round(((e.clientX - r.left) / r.width) * (n - 1));
+    const i = Math.floor(((e.clientX - r.left) / r.width) * n);
     setActive(Math.max(0, Math.min(n - 1, i)));
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -154,22 +164,23 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
   };
 
   return (
-    <div className="strip">
+    <div className={`strip${breach < 0 ? ' is-safe' : ''}`}>
       <div className="strip-read" aria-live="polite">
         <span className="strip-day">{active === 0 ? (lang === 'bn' ? 'আজ' : 'Today') : fmtDay(active, lang)}</span>
         <CountUp className={`strip-val${below ? ' neg' : ''}`} value={v} ms={drag ? 0 : 320} />
         <span className={`strip-state${below ? ' neg' : ' pos'}`}><Icon name={below ? 'alert' : 'check'} size={18} strokeWidth={2.4} /> {below ? (lang === 'bn' ? 'নিরাপদ সীমার নিচে' : 'Below your safe limit') : (lang === 'bn' ? 'নিরাপদ' : 'Safe')}</span>
+        {events.length > 0 && <span className="strip-why">{why.map((e) => <span key={e.label}>{e.label} <b className={e.amount < 0 ? '' : 'pos'}>{e.amount < 0 ? '−' : '+'}{taka(Math.abs(e.amount), lang)}</b></span>)}</span>}
       </div>
       <div className="stubs" ref={box} role="slider" tabIndex={0} aria-label={label}
         aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={active}
         aria-valuetext={`${fmtDay(active, lang)}: ${taka(v, lang)}${below ? (lang === 'bn' ? ', নিরাপদ সীমার নিচে' : ', below your safe limit') : ''}`}
-        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); setDrag(true); pick(e); }}
+        onPointerDown={(e) => { box.current?.setPointerCapture?.(e.pointerId); setDrag(true); pick(e); }}
         onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') { setDrag(true); pick(e); } }}
         onPointerUp={() => setDrag(false)} onPointerLeave={() => setDrag(false)} onPointerCancel={() => setDrag(false)}
         onKeyDown={key}
-        style={{ '--res': frac(RESERVE), '--zero': zero, '--n': n } as CSSProperties}>
+        style={{ '--res': frac(RESERVE), '--zero': zero, '--n': n, '--lx': breach > 0 ? breach / n : 0 } as CSSProperties}>
         <span className="zero-line" aria-hidden="true" />
-        <span className="res-line" aria-hidden="true"><em>{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'}<b>{taka(RESERVE, lang)}</b></em></span>
+        <span className="res-line" aria-hidden="true"><em>{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'} <b>{taka(RESERVE, lang)}</b></em></span>
         {values.map((val, i) => {
           const f = frac(val);
           const bottom = Math.min(f, zero);
@@ -183,6 +194,16 @@ export function DayStrip({ values, start, label = 'Next 30 days of cash' }: { va
           );
         })}
       </div>
+      {events.length > 0 && (
+        <div className="strip-marks">
+          {events.filter((e) => Math.abs(e.amount) >= 80_000).filter((e, i, all) => all.findIndex((x) => x.day === e.day) === i).map((e) => (
+            <button key={e.day} type="button" className={`${e.amount < 0 ? 'out' : 'in'}${e.day === active ? ' on' : ''}`} style={{ left: `${((e.day + 0.5) / n) * 100}%` }}
+              onClick={() => setActive(e.day)} aria-label={`${fmtDay(e.day, lang)}: ${e.label} ${taka(e.amount, lang)}`}>
+              <Icon name={e.icon} size={15} strokeWidth={2.2} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

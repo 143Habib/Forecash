@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon, Logo } from '../components/Icon';
 import { Ico } from '../components/FxBits';
+import { Sheet } from '../components/Kit';
 import { openPalette } from '../components/CommandPalette';
-import '../features.css';
-import '../extend.css';
-import '../calm.css';
 import { LangSwitch, ThemeSwitch } from '../components/Memo';
 import { useLang } from '../i18n';
 import { Today } from './Today';
@@ -21,8 +19,13 @@ import { Payroll } from './Payroll';
 import { Activity } from './Activity';
 import { Settings } from './Settings';
 import { Setup } from './Setup';
+import { Counter } from './Counter';
+import { Goals } from './Goals';
+import { Stock } from './Stock';
+import { Story } from './Story';
+import { Tour, startTour } from '../components/Tour';
 
-export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'bills' | 'payroll' | 'loans' | 'insights' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
+export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'counter' | 'goals' | 'stock' | 'story' | 'bills' | 'payroll' | 'loans' | 'insights' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
 
 // The five things people came for; everything else waits under More.
 const FIRST: Tab[] = ['today', 'add', 'radar', 'customers', 'assistant'];
@@ -33,6 +36,10 @@ const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: strin
   { tab: 'assistant', label: 'Ask your books', labelBn: 'হিসাবকে জিজ্ঞেস করুন', icon: 'chat', sub: 'Ask in Bangla, Banglish or English', subBn: 'বাংলা, বাংলিশ বা ইংরেজিতে জিজ্ঞেস করুন' },
   { tab: 'radar', label: 'Look ahead', icon: 'radar', sub: 'The next 30 days, and how to fix a gap', subBn: 'আগামী ৩০ দিন ও ঘাটতির সমাধান' },
   { tab: 'customers', label: 'Customers', icon: 'users', sub: 'Who owes you, and when they really pay', subBn: 'কার কাছে কত বাকি' },
+  { tab: 'counter', label: 'Shop counter', labelBn: 'দোকানের কাউন্টার', icon: 'phone', sub: 'The phone says who paid', subBn: 'কে টাকা দিল, ফোন বলে দেয়' },
+  { tab: 'goals', label: 'Goal boxes', labelBn: 'লক্ষ্যের বাক্স', icon: 'star', sub: 'Save a few notes at a time', subBn: 'একটু একটু করে জমান' },
+  { tab: 'stock', label: 'Stock', labelBn: 'মালের তাক', icon: 'shop', sub: 'What runs out first, and can you refill it', subBn: 'কী আগে ফুরাবে, কিনতে পারবেন কি না' },
+  { tab: 'story', label: 'Your month', labelBn: 'মাসের গল্প', icon: 'eye', sub: 'November in six cards', subBn: 'ছয়টি কার্ডে নভেম্বর' },
   { tab: 'bills', label: 'Bills to pay', labelBn: 'দেওয়ার বিল', icon: 'receipt', sub: 'Supplier bills and approvals', subBn: 'সরবরাহকারীর বিল ও অনুমোদন' },
   { tab: 'payroll', label: 'Salaries', labelBn: 'বেতন', icon: 'wage', sub: 'Staff pay, bonuses and payslips', subBn: 'কর্মীদের বেতন, বোনাস ও পে-স্লিপ' },
   { tab: 'loans', label: 'Loans', icon: 'bank', sub: 'Every offer at its true yearly cost', subBn: 'প্রতিটি ঋণের আসল খরচ' },
@@ -45,96 +52,84 @@ const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: strin
 ];
 
 const SCREENS: Record<Tab, () => React.JSX.Element> = {
-  today: Today, add: AddRecords, assistant: Assistant, radar: Radar, customers: Customers, bills: Bills, payroll: Payroll,
+  today: Today, add: AddRecords, assistant: Assistant, radar: Radar, customers: Customers, counter: Counter, goals: Goals, stock: Stock, story: Story, bills: Bills, payroll: Payroll,
   loans: Loans, insights: Insights, passport: Passport, alerts: Alerts, activity: Activity, settings: Settings, setup: Setup,
 };
 
+// On phones: two on each side of the one thing people do most.
+const DOCK: Tab[] = ['today', 'radar', 'add', 'customers'];
+
 export function Shell({ tab }: { tab: Tab }) {
   const { t: tr, lang } = useLang();
-  const t = (label: string) => { const n = NAV.find((x) => x.label === label); return lang === 'bn' && n?.labelBn ? n.labelBn : tr(label); };
+  const bn = lang === 'bn';
+  const name = (n: (typeof NAV)[number]) => (bn && n.labelBn ? n.labelBn : tr(n.label));
   const Screen = SCREENS[tab];
-  const idx = NAV.findIndex((n) => n.tab === tab);
-  const here = NAV[idx];
+  const here = NAV.find((n) => n.tab === tab)!;
   const [more, setMore] = useState(false);
-  const [note, setNote] = useState(true);
-  const moreBtn = useRef<HTMLButtonElement>(null);
-  const moreSheet = useRef<HTMLDivElement>(null);
   useEffect(() => setMore(false), [tab]);
-  useEffect(() => { document.title = `${t(here.label)} · Forecash`; });
-  // The More sheet closes on Escape and on any tap outside it.
-  useEffect(() => {
-    if (!more) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMore(false); moreBtn.current?.focus(); } };
-    const onDown = (e: PointerEvent) => {
-      const n = e.target as Node;
-      if (!moreSheet.current?.contains(n) && !moreBtn.current?.contains(n)) setMore(false);
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
-  }, [more]);
+  useEffect(() => { document.title = `${name(here)} · Forecash`; });
+  const fresh = <i className="count" aria-label={bn ? '৩টি নতুন' : '3 new'}>{bn ? '৩' : '3'}</i>;
   const item = (n: (typeof NAV)[number]) => (
-    <a key={n.tab} className="tab" href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
-      <Ico name={n.icon} /> <span>{t(n.label)}</span>
-      {n.tab === 'alerts' && <i className="count" aria-label={lang === 'bn' ? '৩টি নতুন' : '3 new'}>{lang === 'bn' ? '৩' : '3'}</i>}
+    <a key={n.tab} className="tab" title={name(n)} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
+      <Ico name={n.icon} /> <span>{name(n)}</span>{n.tab === 'alerts' && fresh}
     </a>
   );
-  const PRIMARY: Tab[] = ['today', 'add', 'radar', 'customers'];
-  const inMore = !PRIMARY.includes(tab);
+  const inMore = !DOCK.includes(tab);
   return (
-    <div className="shell">
-      <aside className="tabs" aria-label="Forecash">
+    <div className="shell app">
+      <aside className="rail" aria-label="Forecash">
         <a className="brand" href="#/"><Logo size={30} /> Forecash</a>
-        <button className="search-btn" onClick={() => openPalette()}><Ico name="search" size={18} /> <span>{lang === 'bn' ? 'খুঁজুন' : 'Search'}</span> <kbd>Ctrl K</kbd></button>
-        <nav aria-label="Screens" className="tabs-nav">
+        <button className="search-btn" onClick={() => openPalette()}><Ico name="search" size={18} /> <span>{bn ? 'খুঁজুন' : 'Search'}</span> <kbd>Ctrl K</kbd></button>
+        <nav aria-label={bn ? 'পাতা' : 'Screens'} className="rail-nav">
           {NAV.filter((n) => FIRST.includes(n.tab)).map(item)}
           <details className="tab-more" open={!FIRST.includes(tab) || undefined}>
-            <summary className="tab"><Ico name="grid" /> <span>{lang === 'bn' ? 'আরও' : 'More'}</span><span className="chev"><Ico name="chevron" size={16} /></span></summary>
+            <summary className="tab"><Ico name="grid" /> <span>{bn ? 'আরও' : 'More'}</span><span className="chev"><Ico name="chevron" size={16} /></span></summary>
             {NAV.filter((n) => !FIRST.includes(n.tab)).map(item)}
           </details>
         </nav>
-        <div className="tabs-foot">
-          <div className="owner"><span className="av" aria-hidden="true">R</span><div><b>{lang === 'bn' ? 'রহিম গার্মেন্টস' : 'Rahim Garments'}</b><small>{lang === 'bn' ? 'মালিক · কুমিল্লা' : 'Owner · Cumilla'}</small></div></div>
-          <div className="tabs-tools"><LangSwitch wide /><ThemeSwitch /></div>
+        <div className="rail-foot">
+          <button className="rail-tour" onClick={startTour}><Ico name="spark" size={18} /> <span>{bn ? '১ মিনিটের ট্যুর' : 'One-minute tour'}</span></button>
+          <a className="owner" href="#/app/settings"><span className="av" aria-hidden="true">{bn ? 'র' : 'R'}</span><span><b>{bn ? 'রহিম গার্মেন্টস' : 'Rahim Garments'}</b><small>{bn ? 'মালিক · কুমিল্লা' : 'Owner · Cumilla'}</small></span></a>
         </div>
       </aside>
 
       <main className="main">
-        <div className="pad">
-          <header className="memohead">
-            <a className="brand mobile-only" href="#/" aria-label={lang === 'bn' ? 'Forecash হোম' : 'Forecash home'}><Logo size={30} /></a>
-            <div className="screen-title">
-              <h1>{t(here.label)}</h1>
-              <span className="muted small">{lang === 'bn' ? here.subBn : here.sub}</span>
-            </div>
-            <div className="tools">
-              <button className="chip-btn" onClick={() => openPalette()} aria-label={lang === 'bn' ? 'খুঁজুন' : 'Search'}><Ico name="search" size={18} /></button>
-              <span className="mobile-tools"><LangSwitch /><ThemeSwitch /></span>
-            </div>
-          </header>
-          {note && <p className="proto-note"><Icon name="lock" size={14} /> {t('Prototype · sample data · no backend')}<span className="pn-long"> · <a href="#/">{t('Back to site')}</a></span>
-            <button className="proto-x" onClick={() => setNote(false)} aria-label={lang === 'bn' ? 'নোট বন্ধ করুন' : 'Hide this note'}><Icon name="x" size={16} /></button></p>}
-          <Screen key={tab} />
-        </div>
+        <header className="top">
+          <a className="top-logo" href="#/" aria-label={bn ? 'Forecash হোম' : 'Forecash home'}><Logo size={30} /></a>
+          <div className="top-title">
+            <h1 className={name(here).length > 14 ? 'long' : undefined}>{name(here)}</h1>
+            <span className="top-sub">{bn ? here.subBn : here.sub}</span>
+          </div>
+          <span className="top-note"><Icon name="lock" size={13} /> <span><span className="pn-long">{tr('Prototype · sample data · no backend')}</span><span className="pn-short">{bn ? 'নমুনা' : 'Sample'}</span></span></span>
+          <div className="top-tools"><LangSwitch /><ThemeSwitch /></div>
+        </header>
+        <Screen key={tab} />
       </main>
 
-      <nav className="bottom" aria-label="Screens">
-        {NAV.filter((n) => PRIMARY.includes(n.tab)).map((n) => (
-          <a key={n.tab} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
-            <Ico name={n.icon} size={22} /> <span>{t(n.label)}</span>
+      <nav className="dock" aria-label={bn ? 'পাতা' : 'Screens'}>
+        {DOCK.map((d) => NAV.find((n) => n.tab === d)!).map((n) => (
+          <a key={n.tab} className={n.tab === 'add' ? 'dock-add' : undefined} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
+            <span className="dock-ic"><Ico name={n.icon} size={n.tab === 'add' ? 26 : 23} strokeWidth={n.tab === 'add' ? 2.4 : 1.9} /></span><span>{name(n)}</span>
           </a>
         ))}
-        <button ref={moreBtn} aria-expanded={more} aria-controls="more-sheet" aria-current={inMore ? 'page' : undefined} onClick={() => setMore((m) => !m)}>
-          <Icon name={more ? 'x' : 'grid'} size={22} /> <span>{lang === 'bn' ? 'আরও' : 'More'}</span>
+        <button aria-haspopup="dialog" aria-expanded={more} aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}>
+          <span className="dock-ic"><Icon name="grid" size={23} /><i className="dot" aria-hidden="true" /></span><span>{bn ? 'আরও' : 'More'}</span>
         </button>
       </nav>
-      <div className="more-sheet" id="more-sheet" ref={moreSheet} hidden={!more}>
-        {NAV.filter((n) => !PRIMARY.includes(n.tab)).map((n) => (
-          <a key={n.tab} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined}>
-            <Ico name={n.icon} /> {t(n.label)}{n.tab === 'alerts' && <i className="count">{lang === 'bn' ? '৩' : '3'}</i>}
-          </a>
-        ))}
-      </div>
+
+      <Sheet open={more} onClose={() => setMore(false)} title={bn ? 'আরও' : 'More'}>
+        <div className="apps">
+          {NAV.filter((n) => !DOCK.includes(n.tab)).map((n) => (
+            <a key={n.tab} href={`#/app/${n.tab}`} aria-current={n.tab === tab ? 'page' : undefined} onClick={() => setMore(false)}>
+              <span className="apps-ic"><Ico name={n.icon} size={26} strokeWidth={1.8} />{n.tab === 'alerts' && fresh}</span>{name(n)}
+            </a>
+          ))}
+          <button onClick={() => { setMore(false); startTour(); }}><span className="apps-ic"><Ico name="spark" size={26} strokeWidth={1.8} /></span>{bn ? 'ট্যুর' : 'Tour'}</button>
+          <button onClick={() => { setMore(false); openPalette(); }}><span className="apps-ic"><Ico name="search" size={26} strokeWidth={1.8} /></span>{bn ? 'খুঁজুন' : 'Search'}</button>
+          <a href="#/"><span className="apps-ic"><Ico name="globe" size={26} strokeWidth={1.8} /></span>{tr('Back to site')}</a>
+        </div>
+      </Sheet>
+      <Tour />
     </div>
   );
 }

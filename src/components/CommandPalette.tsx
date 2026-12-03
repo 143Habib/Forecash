@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { createPortal } from 'react-dom';
 import { Ico } from './FxBits';
 import { useLang } from '../i18n';
-import '../features.css';
 
 /* Search palette: Ctrl+K / Cmd+K or "/" opens it; type to filter; arrows + Enter to go; Esc closes.
    Mount <CommandPalette /> once inside the language provider. Call openPalette() from any button. */
@@ -21,6 +20,10 @@ const ITEMS: Item[] = [
   { id: 'add', group: 'page', en: 'Add records', bn: 'হিসাব যোগ', icon: 'add', href: '#/app/add', keys: 'voice photo sms record' },
   { id: 'radar', group: 'page', en: 'Look ahead', bn: 'সামনে দেখুন', icon: 'radar', href: '#/app/radar', keys: 'forecast 30 days gap plan' },
   { id: 'customers', group: 'page', en: 'Customers', bn: 'গ্রাহক', icon: 'users', href: '#/app/customers', keys: 'dues baki owe' },
+  { id: 'counter', group: 'page', en: 'Shop counter', bn: 'দোকানের কাউন্টার', icon: 'phone', href: '#/app/counter', keys: 'payment voice bkash sale home money' },
+  { id: 'goals', group: 'page', en: 'Goal boxes', bn: 'লক্ষ্যের বাক্স', icon: 'star', href: '#/app/goals', keys: 'save eid jama' },
+  { id: 'stock', group: 'page', en: 'Stock', bn: 'মালের তাক', icon: 'shop', href: '#/app/stock', keys: 'inventory refill mal' },
+  { id: 'story', group: 'page', en: 'Your month', bn: 'মাসের গল্প', icon: 'eye', href: '#/app/story', keys: 'story november summary' },
   { id: 'loans', group: 'page', en: 'Loans', bn: 'ঋণ', icon: 'bank', href: '#/app/loans', keys: 'rin interest flat' },
   { id: 'insights', group: 'page', en: 'Insights', bn: 'ইনসাইট', icon: 'chart', href: '#/app/insights', keys: 'margin price' },
   { id: 'passport', group: 'page', en: 'Passport', bn: 'পাসপোর্ট', icon: 'shield', href: '#/app/passport', keys: 'credit lender' },
@@ -31,6 +34,7 @@ const ITEMS: Item[] = [
   { id: 'activity', group: 'page', en: 'Activity history', bn: 'কাজের ইতিহাস', icon: 'history', href: '#/app/activity', keys: 'log audit signed correction' },
   { id: 'settings', group: 'page', en: 'Settings', bn: 'সেটিংস', icon: 'sliders', href: '#/app/settings', keys: 'security privacy team reserve' },
   { id: 'setup', group: 'page', en: 'Business setup', bn: 'ব্যবসা সেটআপ', icon: 'flag', href: '#/app/setup', keys: 'onboarding wizard start' },
+  { id: 'a-tour', group: 'action', en: 'Take the one-minute tour', bn: '১ মিনিটের ট্যুর', icon: 'flag', href: '#/app/today/tour', keys: 'help guide demo' },
   { id: 'a-voice', group: 'action', en: 'Record a voice note', bn: 'ভয়েস নোট রেকর্ড করুন', icon: 'mic', href: '#/app/add', keys: 'speak' },
   { id: 'a-gap', group: 'action', en: 'Fix the cash gap', bn: 'ক্যাশের ঘাটতি মেটান', icon: 'radar', href: '#/app/radar', keys: 'rescue plan' },
   { id: 'a-remind', group: 'action', en: 'Remind Nupur Boutique', bn: 'নুপুর বুটিককে মনে করান', icon: 'send', href: '#/app/customers', keys: 'reminder overdue' },
@@ -56,6 +60,7 @@ export function CommandPalette() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const dlg = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLElement | null>(null);
 
   // Global shortcuts and the open event.
@@ -81,12 +86,10 @@ export function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (!dlg.current?.open) dlg.current?.showModal(); // top layer: opens over a sheet too
     const raf = requestAnimationFrame(() => inputRef.current?.focus());
     return () => {
       cancelAnimationFrame(raf);
-      document.body.style.overflow = overflow;
       const el = back.current;
       if (el && el.isConnected) el.focus();
       setQ('');
@@ -140,8 +143,9 @@ export function CommandPalette() {
   const label = (it: Item) => (it.run === 'lang' ? (bn ? 'Switch to English' : 'বাংলায় দেখুন') : bn ? it.bn : it.en);
 
   return createPortal(
-    <div className="fx-pal-wrap" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <div className="fx-pal" ref={boxRef} role="dialog" aria-modal="true" aria-label={bn ? 'খুঁজুন ও যান' : 'Search and go'} onKeyDown={onKeyDown}>
+    <dialog ref={dlg} className="app fx-pal-wrap" aria-label={bn ? 'খুঁজুন ও যান' : 'Search and go'} onCancel={(e) => { e.preventDefault(); setOpen(false); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+      <div className="fx-pal" ref={boxRef} onKeyDown={onKeyDown}>
         <div className="fx-pal-top">
           <Ico name="search" size={22} />
           <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
@@ -167,7 +171,6 @@ export function CommandPalette() {
                         onMouseMove={() => { if (!sel) setActive(list.indexOf(it)); }} onClick={() => choose(it)}>
                         <Ico name={it.icon} size={20} />
                         <span>{label(it)}</span>
-                        {it.href && it.href !== '#/' && <small>{it.href.replace('#/app/', '/')}</small>}
                       </li>
                     );
                   })}
@@ -185,7 +188,7 @@ export function CommandPalette() {
           <span><span className="fx-kbd">Ctrl K</span>{bn ? 'যেকোনো জায়গা থেকে' : 'from anywhere'}</span>
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
