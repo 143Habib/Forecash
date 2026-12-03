@@ -260,7 +260,6 @@ a.row-in, button.row-in, label.row-in { cursor: pointer; }
 .shell { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: radial-gradient(900px 420px at 62% -220px, rgba(var(--neon-rgb), .07), transparent 70%), var(--ground); }
 .rail { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px 14px; border-right: 1px solid var(--line); view-transition-name: rail; }
 .rail .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
-:root[data-theme='dark'] .app .logo, :root[data-theme='dark'] .app .logo .logo-mark { filter: none; }
 .search-btn { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 13px; background: var(--ctl); color: var(--muted); font-weight: 560; transition: background-color .18s, color .18s; }
 .search-btn:hover { background: var(--ctl-2); color: var(--ink); } .search-btn kbd { margin-left: auto; font-family: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 .rail-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 14px; }

@@ -1,6 +1,6 @@
 // Read-aloud for owners who do not read comfortably.
 // Bangla plays a recorded clip that ships with the site (public/voice), so it works on phones with no Bangla voice.
-// Anything without a clip, and all English, uses the browser's own voice. Nothing is sent anywhere.
+// Anything without a clip, and all English, uses a voice that is installed on the device. Voices that work over the internet are skipped, so nothing is sent anywhere.
 import { VOICE_CLIPS } from './voice-clips';
 import { phone } from './phone';
 
@@ -24,11 +24,12 @@ function device(text: { en: string; bn: string }, lang: 'en' | 'bn', onEnd: () =
   if (!('speechSynthesis' in window)) { onEnd(); return; }
   const synth = window.speechSynthesis;
   synth.cancel();
-  const bnVoice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('bn'));
-  const useBn = lang === 'bn' && !!bnVoice;
+  const all = synth.getVoices(), here = all.filter((v) => v.localService), find = (l: string) => here.find((v) => v.lang.toLowerCase().replace('_', '-').startsWith(l));
+  const bnVoice = find('bn'), useBn = lang === 'bn' && !!bnVoice, voice = useBn ? bnVoice : find('en-in') ?? find('en');
+  if (all.length && !voice) { onEnd(); return; }
   const u = new SpeechSynthesisUtterance(useBn ? text.bn : text.en);
-  u.lang = useBn ? bnVoice!.lang : 'en-IN';
-  if (useBn) u.voice = bnVoice!;
+  u.lang = voice?.lang ?? 'en-IN';
+  if (voice) u.voice = voice;
   u.rate = 0.92;
   u.onend = onEnd;
   u.onerror = onEnd;
@@ -56,5 +57,5 @@ export function speak(text: { en: string; bn: string }, lang: 'en' | 'bn', onEnd
 
 /** True when the phone has a Bangla voice; voices can load late, so callers re-check on 'voiceschanged'. */
 export function hasBnVoice(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith('bn'));
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.getVoices().some((v) => v.localService && v.lang.toLowerCase().startsWith('bn'));
 }

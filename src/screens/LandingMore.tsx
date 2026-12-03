@@ -258,10 +258,11 @@ export function LandingMore() {
 
       <section id="start" className="chap scene scene-centre scene-end">
         <div className="scene-in rv">
-          <h2>{bn ? 'আগামী মাসটা আজই দেখুন।' : 'See next month today.'}</h2>
+          <h2>{bn ? <>রহিম আগেই দেখেছিল। <span>এবার আপনার পালা।</span></> : <>Rahim saw it coming. <span>Now it’s your turn.</span></>}</h2>
+          <p>{bn ? 'আজকের ক্যাশ থেকেই শুরু। আগামীকালের পথটা Forecash এঁকে দেয়।' : 'Start with the cash you have today. Forecash draws the road to tomorrow.'}</p>
           <div className="lt-cta">
             <a className="btn primary" href="#/app/today">{bn ? 'অ্যাপ খুলুন' : 'Open the app'} <Icon name="arrow" size={18} /></a>
-            <a className="btn ghost" href="#/app/today/tour">{bn ? '১ মিনিটের ট্যুর' : 'Take the 1-minute tour'}</a>
+            <a className="btn ghost" href="#/app/today/tour">{bn ? '১ মিনিটের ট্যুর' : '1-minute tour'}</a>
             <GetAppButton />
           </div>
         </div>

@@ -67,7 +67,7 @@ export function Radar() {
     : !closes ? { en: `Your cash drops below your safe limit. Plan A makes the gap smaller, but does not close all of it.`, bn: 'সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। পরিকল্পনাটি নিলে ঘাটতি কমবে, তবে পুরোটা মিটবে না।' }
     : !same ? { en: `Your cash is lowest at ${lowest.toLocaleString('en-IN')} taka. Plan A closes the gap.`, bn: 'সামনে এক দিন আপনার ক্যাশ নিরাপদ সীমার নিচে নেমে যাবে। পরিকল্পনাটি নিলে ঘাটতি মিটবে।' } : {
     en: `If Dhaka Fashion pays ${late} days late, your cash is lowest on ${dayDate(lowDay).toDateString()}, at ${Math.abs(lowest).toLocaleString('en-IN')} taka ${lowest < 0 ? 'in debt' : ''}. You would need ${need.toLocaleString('en-IN')} taka to keep your safe limit. Plan A closes the whole gap.`,
-    bn: `ঢাকা ফ্যাশন ${digits(late, 'bn')} দিন দেরিতে দিলে ${day(lowDay)} ক্যাশ সবচেয়ে কম হবে। নিরাপদ সীমা ঠিক রাখতে ${taka(need, 'bn')} দরকার। পরিকল্পনা A পুরো ঘাটতি মেটায়।`,
+    bn: 'ঢাকা ফ্যাশন আট দিন দেরিতে টাকা দিলে আটই ডিসেম্বর মঙ্গলবার আপনার ক্যাশ সবচেয়ে কম হবে। নিরাপদ সীমা ঠিক রাখতে তিন লাখ ষাট হাজার টাকা দরকার। প্রথম পরিকল্পনাটি পুরো ঘাটতি মেটায়।',
   };
 
   const planBody = (i: number) => {

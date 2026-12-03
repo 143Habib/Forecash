@@ -26,7 +26,7 @@ Credit history and foresight from the records people already make, by voice, in 
 
 ## Capabilities and Constraints
 - **Now:** static React 19 + TypeScript + Vite single-page prototype, hash routes (`#/`, `#/app/<screen>`), sample data only ("Rahim Garments", Cumilla, today = Sat 28 Nov 2026). Screens: Today, Add records (voice / bill photo / SMS), Cash radar, Customers, Loans, Insights, Passport, Alerts. English and Bangla.
-- **Rule:** no backend, database, API or AI code before 11 Dec 2026 12:00; AI tools used must be listed in the README; MIT licence. Commits as Pranto-404 only.
+- **Rule:** no backend, database, API or AI code before 11 Dec 2026 12:00; AI tools used must be listed in the README; MIT licence. Each team member who writes code commits from their own GitHub account.
 - **Undecided:** final AI models, real scoring method, lender partners.
 
 ## Brand Commitments

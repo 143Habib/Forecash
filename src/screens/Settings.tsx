@@ -123,7 +123,7 @@ export function Settings() {
     <Open.Provider value={{ id: openId, set: setOpenId }}>
     <div className="page settings">
       <Figure label={bn ? 'নিরাপদ সীমা' : 'Safe limit'} value={reserveNum}
-        say={{ en: 'Your safe limit is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপদ সীমা পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই Forecash সতর্ক করে। দুই-ধাপ লগইন চালু আছে।' }}>
+        say={{ en: 'Your safe limit is fifty thousand taka. Forecash warns you before cash drops below it. Two-step sign-in is on.', bn: 'আপনার নিরাপদ সীমা পঞ্চাশ হাজার টাকা। ক্যাশ এর নিচে নামার আগেই ফোরক্যাশ সতর্ক করে। দুই ধাপে লগইন চালু আছে।' }}>
         {twoStep ? <Stamp kind="signed" land label={bn ? 'সুরক্ষিত' : 'Protected'} /> : <Stamp kind="watch" land label={bn ? 'দুই-ধাপ চালু করুন' : 'Turn on 2-step'} />}
       </Figure>
 

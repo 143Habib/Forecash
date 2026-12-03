@@ -47,7 +47,7 @@ export function Payroll() {
   return (
     <div className="page payroll">
       <Figure label={<>{bn ? 'এই মাসের বেতন' : 'Salaries this month'}{bonusAdded ? (bn ? ' (বোনাসসহ)' : ' (with bonus)') : ''}</>} value={paid ?? dueNow}
-        say={{ en: 'Salaries this month are sixty thousand taka for four staff. They are due on the thirteenth of December.', bn: 'এই মাসে চারজন কর্মীর বেতন ষাট হাজার টাকা। ১৩ ডিসেম্বরের মধ্যে দিতে হবে।' }}>
+        say={{ en: 'Salaries this month are sixty thousand taka for four staff. They are due on the thirteenth of December.', bn: 'এই মাসে চারজন কর্মীর বেতন ষাট হাজার টাকা। তেরোই ডিসেম্বরের মধ্যে দিতে হবে।' }}>
         {paid !== null
           ? <Stamp kind="paid" land label={bn ? 'পরিশোধ · ২৮ নভে' : 'Paid · 28 Nov'} />
           : <Stamp kind="due" land label={bn ? 'শেষ দিন ১৩ ডিসে' : 'Due 13 Dec'} />}

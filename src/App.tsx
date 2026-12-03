@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Landing } from './screens/Landing';
 import { GetApp } from './components/GetApp';
 import type { Tab } from './screens/Shell';
+import { bootReady } from './boot';
 
 const TABS: Tab[] = ['today', 'add', 'assistant', 'radar', 'customers', 'counter', 'goals', 'stock', 'story', 'bills', 'payroll', 'loans', 'insights', 'passport', 'alerts', 'activity', 'settings', 'setup'];
 
@@ -25,6 +26,7 @@ function readRoute(): { page: 'landing' } | { page: 'app'; tab: Tab } {
 
 export function App() {
   const [route, setRoute] = useState(readRoute);
+  useEffect(() => bootReady(route.page === 'app' ? 2 : 1), [route]);
   useEffect(() => {
     let latest = 0;
     const onHash = async () => {

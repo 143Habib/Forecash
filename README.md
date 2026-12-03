@@ -20,7 +20,7 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Landing** | One continuous 3D world. Cash is a river of light whose height is the sample shop's real 30-day forecast: it falls away on 4 December, a three-step plan opens a second river, a loan stone turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. Ribbons of light then carry a glass map of Bangladesh, the month ahead, a glass orb, a steel shield and a gold taka sign, behind five things you can try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. A still picture of the same scene shows at once while the 3D loads, and stays if the phone has no WebGL or is saving data |
+| **Landing** | One continuous 3D world. Cash is a river of light whose height is the sample shop's real 30-day forecast: it falls away on 4 December, a three-step plan opens a second river, a loan stone turns from "9% flat" to its 17.5% true yearly cost, and the passport gate opens. Ribbons of light then carry a glass map of Bangladesh, the month ahead, a glass orb, a steel shield, behind five things you can try, a loan calculator, a plain explanation of what happens behind one sentence, and common questions. At the end all the light gathers in one gold coin, and from it the road climbs, turns and points ahead: the Forecash logo. While the page loads, the logo draws itself and then flies to its place in the menu; a tap skips it. A still picture of the scene stays if the phone has no WebGL or is saving data |
 | **Get the app** | An Android app to download, with three pictures showing what to tap; on an iPhone, how to add it to the home screen; on a computer, a QR code for the phone |
 | **Today** | Cash in hand, the next 7 or 30 days, the one alert that matters, and decisions shown one card at a time |
 | **Add records** | Picture tiles and taka notes to tap, so an amount needs no typing or reading; a Banglish voice note, bill photo, khata page, payment SMS, pasted wallet message or statement turned into drafts; a fake-payment SMS caught |
@@ -44,7 +44,7 @@ The **one-minute tour** walks through the real screens, points at the real thing
 
 `Ctrl K` opens a search for every screen. All flows are scripted front-end mockups: nothing is sent, stored on a server or calculated by an AI model.
 
-Every screen has a **Listen** button that reads its key fact aloud. Bangla plays short recorded clips that ship with the site, because many phones have no Bangla voice; English uses the phone's own voice. No data leaves the device. There is also a Bangla/English switch and a light/dark switch that remembers the choice.
+Every screen has a **Listen** button that reads its key fact aloud. Bangla plays short recorded clips that ship with the site, because many phones have no Bangla voice; English uses a voice installed on the device (voices that work over the internet are skipped). No data leaves the device. There is also a Bangla/English switch and a light/dark switch that remembers the choice.
 
 ## Run it locally
 
@@ -95,12 +95,12 @@ Nothing below exists in this repository yet; it is the plan the team will build 
 
 | Tool | Used for |
 | --- | --- |
-| Claude Code (Anthropic) | Helped write the prototype's interface code and this README, under the team's direction and review |
+| Claude Code (Anthropic) | Helped write the interface code, the 3D scene, the Android shell, the logo drawing, the sample data and this README, under the team's direction and review |
 | Microsoft neural voice `bn-BD-NabanitaNeural`, through the `edge-tts` tool | **AI-generated voice:** the Bangla read-aloud clips in `public/voice` were made with it once, before publishing. The site itself does not call it |
-| Browser speech synthesis | English read-aloud, and Bangla text with no recorded clip (the phone's built-in voice) |
+| The device's own speech synthesis | English read-aloud, and Bangla text with no recorded clip. Only voices installed on the device are used |
 | Vercel | Static hosting |
 
-The prototype itself contains no AI model and makes no calls to any AI service. All numbers, names and messages in it are sample data.
+The prototype itself contains no AI model and makes no calls to any AI service. No page or screen contacts any server other than the one that hosts these files: there are no analytics, trackers, uptime monitors or outside scripts. The pictures in `public/poster` are photographs of the site's own 3D scene, not AI-generated images. All numbers, names and messages in it are sample data.
 
 ## Competition rules compliance
 

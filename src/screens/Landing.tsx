@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, Logo } from '../components/Icon';
 import { loadApp } from '../App';
+import { bootDrawn, bootReady } from '../boot';
 import { GetAppButton } from '../components/GetApp';
 import { LangSwitch, Listen } from '../components/Memo';
 import { LandingMore } from './LandingMore';
@@ -98,6 +99,7 @@ export function Landing() {
   const hud = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<'loading' | 'on' | 'off'>('loading');
   useReveal(root);
+  useEffect(() => { if (mode !== 'loading') bootReady(2); }, [mode]);
 
   useEffect(() => {
     document.title = bn ? 'Forecash · আগামীকালের ক্যাশ আজই দেখুন' : 'Forecash · See tomorrow’s cash today';
@@ -129,22 +131,32 @@ export function Landing() {
         t = k <= 1 ? i - (i ? 0.14 : 0) + k * (i ? 0.28 : 0.14) : i + 0.14 + Math.min(1, (y - top - dwell) / vh) * (i === chaps.length - 1 ? 0.16 : 0.72);
       }
       world.setT(t);
+      // Words stay in their own place and fade, so they never slide across the menu, the date bar or the next words.
+      for (const c of chaps) {
+        if (c.classList.contains('scene')) break;
+        const d = y - c.offsetTop, over = d < 0 ? d : Math.max(0, d - (c.offsetHeight - vh)), k = Math.min(1, Math.abs(over) / vh / 0.42), box = c.firstElementChild as HTMLElement, o = String(Math.round(Math.max(0, 1 - k * 1.15) * 100) / 100);
+        if (o === box.dataset.o) continue;
+        box.dataset.o = o; box.style.opacity = o; box.style.translate = `0 ${Math.sign(over) * k * 0.36 * vh}px`; box.style.pointerEvents = k > 0.5 ? 'none' : '';
+      }
     };
-    const onSize = () => { world?.resize(); onScroll(); };
+    // how far down the last screen its closing words begin; the 3D fits itself above them
+    const measure = () => { let y = 0; for (let n = el.querySelector<HTMLElement>('.scene-end h2'); n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop; world?.setEnd((y - (document.documentElement.scrollHeight - window.innerHeight)) / window.innerHeight); };
+    const onSize = () => { world?.resize(); measure(); onScroll(); };
     const io = new IntersectionObserver(([e]) => world?.setVisible(e.isIntersecting));
     void (async () => {
       try {
         const [{ createWorld }] = await Promise.all([import('../world/world'), document.fonts.load('600 60px "Anek Bangla"', bn ? 'রহিম ১৭.৫%' : 'Rahim 17.5%').catch(() => []), document.fonts.load('700 60px "Anek Mini"', '৳').catch(() => [])]);
+        await bootDrawn;
         if (gone) return;
         world = await createWorld(cv, {
           cash: values, plan: rescued, reserve: RESERVE, reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches, onFrame,
           text: bn
-            ? { shop: 'রহিম গার্মেন্টস', flat: '৯%', flatSub: 'ফ্ল্যাট', real: '১৭.৫%', realSub: 'আসল বার্ষিক খরচ', steps: ['১ · আগে আদায়', '২ · বিল দুই ভাগ', '৩ · সস্তা ঋণ'], sms: '+ ৳১২,০০০', smsSub: 'পেমেন্ট SMS', bill: '৳৪,২০,০০০', billSub: 'কাপড়ের বিল', voice: 'ভয়েস নোট', khata: 'খাতার পাতা' }
-            : { shop: 'RAHIM GARMENTS', flat: '9%', flatSub: 'flat', real: '17.5%', realSub: 'true yearly cost', steps: ['1 · Collect early', '2 · Split the bill', '3 · Fair loan'], sms: '+ Tk 12,000', smsSub: 'Payment SMS', bill: 'Tk 4,20,000', billSub: 'Fabric bill', voice: 'Voice note', khata: 'Khata page' },
+            ? { shop: 'রহিম গার্মেন্টস', flat: '৯%', flatSub: 'ফ্ল্যাট', real: '১৭.৫%', realSub: 'আসল বার্ষিক খরচ', steps: ['১ · আগে আদায়', '২ · বিল দুই ভাগ', '৩ · সস্তা ঋণ'], before: 'কিছু না করলে', after: 'পরিকল্পনা নিলে', sms: '+ ৳১২,০০০', smsSub: 'পেমেন্ট SMS', bill: '৳৪,২০,০০০', billSub: 'কাপড়ের বিল', voice: 'ভয়েস নোট', khata: 'খাতার পাতা' }
+            : { shop: 'RAHIM GARMENTS', flat: '9%', flatSub: 'flat', real: '17.5%', realSub: 'true yearly cost', steps: ['1 · Collect early', '2 · Split the bill', '3 · Fair loan'], before: 'If he does nothing', after: 'With the plan', sms: '+ Tk 12,000', smsSub: 'Payment SMS', bill: 'Tk 4,20,000', billSub: 'Fabric bill', voice: 'Voice note', khata: 'Khata page' },
         }, () => gone);
         if (!world) return;
         if (gone) { world.dispose(); return; }
-        onScroll(); io.observe(el); setMode('on');
+        measure(); onScroll(); io.observe(el); setMode('on');
         (window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500)))(() => void loadApp()); // the app is ready before you ask for it
       } catch { if (!gone) setMode('off'); }
     })();

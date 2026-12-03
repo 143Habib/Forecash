@@ -37,11 +37,13 @@ function shapesOf(path: string, size: number): THREE.Shape[] {
 
 const NOISE = /* glsl */`
   float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
+  float hi(vec2 p){ uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u); return float(((q.x^q.y)*1597334673u)>>8)/16777216.; } // whole numbers only: phone chips round sin() differently, which cut the light into steps
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hi(i),hi(i+vec2(1,0)),f.x),mix(hi(i+vec2(0,1)),hi(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ return vn(p)*.55+vn(p*2.03+7.1)*.3+vn(p*4.1+3.7)*.15; }`;
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export const GAP = 124;
+const M = 1.06; // one unit of the logo drawing, in world units
 export type Forms = { centre: (i: number) => THREE.Vector3; stage: (t: number, time: number, narrow: boolean) => void; build: () => Promise<void>; ready: () => boolean };
 type Ctx = {
   scene: THREE.Scene; small: boolean; cash: number[]; reserve: number; time: { value: number };
@@ -51,8 +53,9 @@ type Ctx = {
 export function createForms({ scene, small, cash, reserve, time: uTime, keep, breathe, warm }: Ctx, F: THREE.Vector3): Forms {
   const centre = (i: number) => new THREE.Vector3(F.x + (i - 7) * GAP, F.y + Math.sin((i - 7) * 1.15) * 9, F.z);
   const root = new THREE.Group(); root.visible = false; scene.add(root);
-  const items: { i: number; g: THREE.Group; turn: number; base: number; tick?: (time: number, near: number) => void }[] = [];
+  const items: { i: number; g: THREE.Group; turn: number; base: number; tick?: (time: number, near: number, t: number) => void }[] = [];
   let done = false;
+  const rise = { value: 0 };
 
   /* ---------- What things are made of ---------- */
   const metal = (color: string, roughness = 0.2, metalness = 1, env = 1.15) => keep(small
@@ -75,7 +78,7 @@ export function createForms({ scene, small, cash, reserve, time: uTime, keep, br
     })));
     m.scale.setScalar(size); m.position.z = -26; m.renderOrder = -1; return m;
   };
-  const add = (i: number, turn: number, base: number, make: (g: THREE.Group, stand: THREE.Group) => ((time: number, near: number) => void) | void) => {
+  const add = (i: number, turn: number, base: number, make: (g: THREE.Group, stand: THREE.Group) => ((time: number, near: number, t: number) => void) | void) => {
     const stand = new THREE.Group(), g = new THREE.Group(); stand.position.copy(centre(i)); stand.add(g); stand.visible = false;
     const tick = make(g, stand) || undefined; root.add(stand); items.push({ i, g, turn, base, tick });
     return stand;
@@ -84,14 +87,15 @@ export function createForms({ scene, small, cash, reserve, time: uTime, keep, br
   /* ---------- The ribbon: the same cash, now a band of light that runs through every section ---------- */
   const silk = (phase: number, width: number, lift: number, power: number) => {
     const p: THREE.Vector3[] = [new THREE.Vector3(0, 2, -330), new THREE.Vector3(0, 26, -430), new THREE.Vector3(-40, 130, -560), new THREE.Vector3(-110, 250, -690), new THREE.Vector3(-96, F.y - 18 + lift, F.z - 30)];
-    for (let i = 7; i <= 13; i++) { const c = centre(i); p.push(new THREE.Vector3(c.x - GAP * 0.28, c.y + Math.sin(i * 2.1 + phase) * 11 + lift, c.z - 24 - Math.cos(i * 1.7 + phase) * 8), new THREE.Vector3(c.x + GAP * 0.24, c.y + Math.sin(i * 2.1 + 2.2 + phase) * 13 + lift, c.z - 20)); }
-    p.push(new THREE.Vector3(centre(13).x + 170, F.y + 40, F.z - 60));
+    for (let i = 7; i <= 12; i++) { const c = centre(i); p.push(new THREE.Vector3(c.x - GAP * 0.28, c.y + Math.sin(i * 2.1 + phase) * 11 + lift, c.z - 24 - Math.cos(i * 1.7 + phase) * 8), new THREE.Vector3(c.x + GAP * 0.24, c.y + Math.sin(i * 2.1 + 2.2 + phase) * 13 + lift, c.z - 20)); }
+    const end = centre(13).add(new THREE.Vector3((15.8 - 24.2) * M, (24.3 - 37.8) * M, -2.5)); // both ribbons run into the last coin
+    p.push(new THREE.Vector3(end.x - 52, end.y + 12 + lift * 1.2, end.z - 22), new THREE.Vector3(end.x - 22, end.y + 2 + lift * 0.5, end.z - 10), end);
     const path = new THREE.CatmullRomCurve3(p, false, 'centripetal'), n = small ? 420 : 760, across = 6, pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
     const L = path.getLength(), P = path.getSpacedPoints(n), T = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3();
     for (let j = 0; j <= n; j++) {
       T.copy(P[Math.min(n, j + 1)]).sub(P[Math.max(0, j - 1)]).normalize(); side.crossVectors(T, up).normalize(); N.crossVectors(side, T).normalize();
       const a = phase + j / n * 15 + Math.sin(j / n * 31) * 0.5, dir = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(N, Math.sin(a)), nn = new THREE.Vector3().crossVectors(T, dir);
-      for (let k = 0; k <= across; k++) { const v = k / across * 2 - 1, q = P[j].clone().addScaledVector(dir, v * width).addScaledVector(nn, (1 - v * v) * width * 0.16); pos.push(q.x, q.y, q.z); uv.push(v, (j / n) * L); nor.push(nn.x, nn.y, nn.z); }
+      for (let k = 0; k <= across; k++) { const v = k / across * 2 - 1, w = width * (0.1 + 0.9 * Math.sqrt(clamp((1 - j / n) * L / 70))), q = P[j].clone().addScaledVector(dir, v * w).addScaledVector(nn, (1 - v * v) * w * 0.16); pos.push(q.x, q.y, q.z); uv.push(v, (j / n) * L); nor.push(nn.x, nn.y, nn.z); }
       if (j < n) for (let k = 0; k < across; k++) { const a0 = j * (across + 1) + k, b0 = a0 + across + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
     }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -198,11 +202,61 @@ export function createForms({ scene, small, cash, reserve, time: uTime, keep, br
       const tick = metal('#f4fffa', 0.16), a = new THREE.Vector2(-5.6, -0.2), b = new THREE.Vector2(-1.6, -4.4), c = new THREE.Vector2(6.2, 4.6);
       [[a, b], [b, c]].forEach(([s, e]) => { const m = new THREE.Mesh(keep(new THREE.CapsuleGeometry(1.05, s.distanceTo(e), 10, 24)), tick); m.position.set((s.x + e.x) / 2, (s.y + e.y) / 2 + 0.6, 3.6); m.rotation.z = Math.atan2(e.y - s.y, e.x - s.x) - Math.PI / 2; m.scale.z = 0.62; g.add(m); });
     }),
-    // 13: the taka, in gold
-    () => add(13, 0.7, -0.25, (g, stand) => {
-      stand.add(halo('#a87a34', 120, 0.22)); const gold = metal('#f2c879', 0.2);
-      g.add(solid(shapesOf(TAKA, 27), 4.4, 0.85, gold)); const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(23, 0.2, 16, 240)), gold); g.add(ring);
-      return (time) => { ring.rotation.set(0.34 + Math.sin(time * 0.23) * 0.16, Math.sin(time * 0.3) * 0.5, 0); };
+    // 13: the end of the road. All the light gathers in one coin; from it the road climbs, turns and points at tomorrow. It is the logo, standing up.
+    () => add(13, 0.5, -0.1, (g, stand) => {
+      const at = (x: number, y: number, z = 0) => new THREE.Vector3((x - 24.2) * M, (24.3 - y) * M, z), R = 2 * M;
+      // dawn behind a dark horizon
+      const sky = new THREE.Mesh(keep(new THREE.PlaneGeometry(420, 240)), keep(new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime, uK: rise },
+        vertexShader: 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: /* glsl */`uniform float uTime,uK; varying vec2 vP; ${NOISE}
+          void main(){ float d=length(vP-vec2(0.,-236.))-210.; float x=vP.x-mix(-40.,22.,uK); float sun=exp(-x*x/900.), wide=exp(-x*x/6500.);
+            float air=step(0.,d)*exp(-d*.085), high=step(0.,d)*exp(-d*.03), limb=exp(-d*d*3.2), under=step(d,0.)*exp(d*.2);
+            float veil=.8+.35*fbm(vec2(vP.x*.03+uTime*.03,d*.09));
+            vec3 c=vec3(.08,.78,.45)*air*wide*(.34-.16*sun)*veil+vec3(.05,.42,.27)*high*wide*.22*veil+vec3(1.,.66,.3)*air*air*sun*.6+mix(vec3(.5,1.,.78),vec3(1.,.9,.7),sun)*limb*(wide*.5+sun)*.85+vec3(.1,.5,.3)*under*sun*.2;
+            vec2 e=smoothstep(vec2(210.,120.),vec2(120.,62.),abs(vP)); gl_FragColor=vec4(c*e.x*e.y*(.15+.85*uK),1.);${OUT}}`,
+      })));
+      sky.position.z = -46; sky.renderOrder = -2; stand.add(sky);
+
+      // light runs from the coin to the arrow, again and again
+      const skin = metal('#1fd489', 0.17, 0.82, 1.5), beat = { value: -1 };
+      skin.fog = false; skin.emissive = new THREE.Color('#0c8a52'); skin.emissiveIntensity = small ? 0.8 : 0.55;
+      skin.onBeforeCompile = (h) => {
+        h.uniforms.uBeat = beat;
+        h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;');
+        h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uBeat; varying float vS;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.5,1.,.78)*exp(-pow((vS-uBeat)*6.,2.))*.34;');
+      };
+      const mark = (geo: THREE.BufferGeometry, f: (i: number) => number) => { const n = geo.attributes.position.count, v = new Float32Array(n); for (let i = 0; i < n; i++) v[i] = f(i); geo.setAttribute('aS', new THREE.BufferAttribute(v, 1)); return new THREE.Mesh(keep(geo), skin); };
+
+      const pts = [at(15.8, 29.6), at(15.8, 27), at(15.8, 24.5), at(15.8, 22.6)];
+      for (let i = 0; i <= 14; i++) { const t = Math.PI + (i / 14) * (Math.PI / 2); pts.push(at(22.8 + Math.cos(t) * 7, 21.6 + Math.sin(t) * 7)); }
+      pts.push(at(24.6, 14.6), at(27, 14.6), at(30, 14.6), at(33.8, 14.6));
+      const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = small ? 90 : 160, around = small ? 20 : 32, tube = new THREE.TubeGeometry(path, N, R, around, false), tuv = tube.attributes.uv;
+      const road = mark(tube, (i) => tuv.getX(i)); g.add(road);
+      const ball = new THREE.SphereGeometry(R * 0.998, around, 16), foot = mark(ball.clone(), () => 0), tip = mark(ball, () => 1), P = new THREE.Vector3(); foot.position.copy(pts[0]); g.add(foot, tip);
+      // a bar that grows out of a point
+      const bar = (from: THREE.Vector3, to: THREE.Vector3, s0: number, s1: number) => {
+        const L = from.distanceTo(to), c = new THREE.CapsuleGeometry(R * 0.998, L, 12, around); c.translate(0, L / 2, 0); const y = c.attributes.position, m = mark(c, (i) => s0 + (s1 - s0) * clamp(y.getY(i) / L)), o = new THREE.Group();
+        o.position.copy(from); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); o.add(m); g.add(o); return o;
+      };
+      const arm = bar(at(15.8, 24.8), at(23.6, 24.8), 0.2, 0.5), top = bar(at(33.8, 14.6), at(28.9, 9.7), 1, 1.2), low = bar(at(33.8, 14.6), at(28.9, 19.5), 1, 1.2);
+
+      // the coin: today's cash
+      const gold = metal('#f8d28a', 0.3, 0.8, 1.25), coin = new THREE.Group(), r = 3.5 * M; coin.position.copy(at(15.8, 37.8)); gold.fog = false; gold.emissive = new THREE.Color('#9a6a1c'); gold.emissiveIntensity = small ? 0.7 : 0.4;
+      const disc = new THREE.Mesh(keep(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 1.1, 64)), gold), edge = new THREE.Mesh(keep(new THREE.TorusGeometry(r * 0.9, 0.42, 16, 80)), gold); disc.rotation.x = Math.PI / 2; edge.scale.z = 1.8; coin.add(disc, edge);
+      for (const f of [1, -1]) { const t = solid(shapesOf(TAKA, r * 1.12), 0.36, 0.08, gold); t.position.z = f * 0.72; if (f < 0) t.rotation.y = Math.PI; coin.add(t); }
+      g.add(coin);
+      const glowing = halo('#d9a24a', 26, 0.3); glowing.position.copy(at(15.8, 37.8, -6)); g.add(glowing);
+
+      const E = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a)); return 1 - (1 - k) ** 3; };
+      return (time, _near, t) => {
+        const c = E(12.32, 12.66, t), k = E(12.54, 12.9, t), e = E(12.82, 12.98, t), m = E(12.68, 12.88, t);
+        rise.value = E(12.4, 13.02, t);
+        coin.visible = glowing.visible = c > 0.001; coin.scale.setScalar(0.4 + 0.6 * c); coin.rotation.set(0, (1 - c) * 9 + Math.sin(time * 0.6) * 0.32, 0);
+        road.visible = foot.visible = tip.visible = k > 0.002; tube.setDrawRange(0, Math.floor(k * N) * around * 6); path.getPointAt(Math.floor(k * N) / N, P); tip.position.copy(P);
+        arm.visible = m > 0.002; arm.scale.set(1, Math.max(0.01, m), 1); top.visible = low.visible = e > 0.002; top.scale.setScalar(Math.max(0.01, e)); low.scale.setScalar(Math.max(0.01, e));
+        beat.value = t > 12.9 ? ((time * 0.42) % 1.9) - 0.3 : -1;
+      };
     }),
     () => silk(2.4, 4.2, 9, 0.36),
   ];
@@ -216,7 +270,7 @@ export function createForms({ scene, small, cash, reserve, time: uTime, keep, br
         const d = t - i, near = Math.abs(d); g.parent!.visible = near < 0.97; if (near >= 0.97) continue;
         g.rotation.y = base - d * turn * 1.5 + Math.sin(time * 0.35 + i) * 0.13; g.rotation.x = Math.sin(time * 0.27 + i * 2) * 0.035; g.position.y = Math.sin(time * 0.5 + i) * 0.45;
         if (i === 8) g.scale.x = narrow ? 0.46 : 1; // the whole month has to fit on a phone
-        tick?.(time, near);
+        tick?.(time, near, t);
       }
     },
   };

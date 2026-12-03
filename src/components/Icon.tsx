@@ -46,17 +46,16 @@ export function Icon({ name, size = 20, strokeWidth = 1.9 }: { name: keyof typeo
 }
 
 /**
- * The Forecash mark: an F whose top arm is a forward arrow (cash seen ahead), on a dark tile.
- * Under 24px a heavier, simpler cut keeps the arrow and the F readable at favicon size.
+ * The Forecash mark: the coin is the cash in hand today, the road climbs and turns, the arrow points to tomorrow. Together they are an F.
+ * Under 24px a heavier cut keeps the arrow and the coin readable.
  */
 export function Logo({ size = 32 }: { size?: number }) {
   const small = size < 24;
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="logo" focusable="false">
-      <rect x="1" y="1" width="46" height="46" rx="12" className="logo-tile" />
-      {small
-        ? <path d="M14 38V13h18M26 7l6 6l-6 6M14 28h9" fill="none" className="logo-mark" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-        : <path d="M15 37V14h19M28.5 8.5L34 14l-5.5 5.5M15 26.5h10.5" fill="none" className="logo-mark" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />}
+      <rect x=".6" y=".6" width="46.8" height="46.8" rx="13" className="logo-tile" />
+      <path d={small ? 'M14.4 28.4V20.6A6.2 6.2 0 0 1 20.6 14.4H35M29.2 8.6L35 14.4L29.2 20.2M14.4 25.4H21.8' : 'M15.8 29.6V21.6A7 7 0 0 1 22.8 14.6H33.8M28.9 9.7L33.8 14.6L28.9 19.5M15.8 24.8H23.6'} fill="none" className="logo-mark" strokeWidth={small ? 5.6 : 4} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={small ? 14.4 : 15.8} cy={small ? 38.2 : 37.8} r={small ? 4 : 3.2} className="logo-coin" />
     </svg>
   );
 }

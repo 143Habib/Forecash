@@ -73,9 +73,9 @@
   --glow-a: .55;
   --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 24px 50px -24px rgba(0, 0, 0, .9);
   --on-danger: #1a0006;      /* dark text on the bright red: 6:1 */
-  --logo-tile: #03140b;
+  --logo-tile: #051a10;
   --logo-mark: #39ff8f;
-  --logo-edge: rgba(57, 255, 143, .4);
+  --logo-edge: rgba(57, 255, 143, .2);
   color-scheme: dark;
 }
 /* aliases are declared wherever the palette is, so they resolve inside .dark-band too */
@@ -154,10 +154,8 @@ input[type='checkbox'], input[type='range'] { accent-color: var(--neon); }
 .memohead nav a:hover { color: var(--neon-ink); background: rgba(var(--neon-rgb), .08); }
 .memohead .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .logo { flex: none; }
-.logo .logo-tile { fill: var(--logo-tile); stroke: var(--logo-edge); stroke-width: 1.5; }
-.logo .logo-mark { stroke: var(--logo-mark); }
-:root[data-theme='dark'] .logo .logo-mark { filter: drop-shadow(0 0 3px rgba(57, 255, 143, .8)); }
-:root[data-theme='dark'] .logo { filter: drop-shadow(0 0 10px rgba(var(--neon-rgb), .35)); }
+.logo .logo-tile { fill: var(--logo-tile); stroke: var(--logo-edge); stroke-width: 1.2; }
+.logo .logo-mark { stroke: var(--logo-mark); } .logo .logo-coin { fill: #c9ff4a; }
 
 /* ---------- Day strip (signature): 30 glowing day bars, scrub to read any day ---------- */
 .strip { display: flex; flex-direction: column; gap: 16px; }
