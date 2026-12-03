@@ -170,6 +170,7 @@ export function Insights() {
               <List plate={false}>
                 {competitors.map((c) => <Row key={c.name} title={bn ? c.nameBn : c.name} sub={<Fresh days={c.fresh} bn={bn} />} value={taka(c.price, lang)} valueTone={c.price > products[0].price ? 'good' : 'warn'} />)}
               </List>
+              <Action tone="quiet" size="sm" icon="search" href="#/app/research">{bn ? 'ম্যাপে দেখুন ও তুলনা করুন' : 'See them on the map and compare'}</Action>
             </Fold>
           </div>
         </div>

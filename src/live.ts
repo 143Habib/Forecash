@@ -97,6 +97,9 @@ export const live = {
     const it = state.items.find((x) => x.id === id)!, q = it.full - it.left;
     set({ items: state.items.map((x) => (x.id === id ? { ...x, ordered: true } : x)), extra: [...state.extra, { day: 7, amount: -q * it.cost, label: `Stock: ${it.en}`, kind: 'out' }] });
   },
+  /** Put a planned payment on the forecast, and take it off again. */
+  ahead: (m: Movement) => set({ extra: [...state.extra, m] }),
+  unahead: (label: string) => set({ extra: state.extra.filter((m) => m.label !== label) }),
   /** A customer paid these bills: cash goes up, and the forecast stops waiting for that money. */
   gotPaid: (name: string, ids: string[]): number => {
     const c = customers.find((x) => x.name === name)!, open = snap.bills[name].filter((b) => ids.includes(b.id));

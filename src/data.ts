@@ -245,7 +245,7 @@ export const marketFresh: Record<string, number> = { 'Cotton yarn (30s)': 2, 'US
 
 export const competitors = [
   { name: 'Nur Textiles, Cumilla', nameBn: 'নূর টেক্সটাইলস, কুমিল্লা', price: 385, fresh: 1 },
-  { name: 'Bismillah Fabrics, Chawkbazar', nameBn: 'বিসমিল্লাহ ফেব্রিকস, চকবাজার', price: 372, fresh: 3 },
+  { name: 'Bismillah Fabrics, Chawkbazar', nameBn: 'বিসমিল্লাহ ফেব্রিক্স, চকবাজার', price: 372, fresh: 3 },
   { name: 'Online wholesale average', nameBn: 'অনলাইন পাইকারি গড়', price: 390, fresh: 8 },
 ];
 
@@ -257,4 +257,13 @@ export const inbox = [
   { id: 'n4', level: 'Watch', title: 'A payment waits for Salma to approve', titleBn: 'একটি পেমেন্ট সালমার অনুমোদনের অপেক্ষায়', body: 'Electricity, Tk 1,850. One day past its due date, so remind her.', bodyBn: 'বিদ্যুৎ বিল, ৳১,৮৫০। শেষ তারিখ এক দিন পেরিয়েছে, তাই তাঁকে মনে করান।', time: 'Yesterday', timeBn: 'গতকাল', unread: false, act: 'approve' },
   { id: 'n5', level: 'Watch', title: 'Possible duplicate bill', titleBn: 'একই বিল দুবার হতে পারে', body: 'Sadar Transport Tk 3,200 was entered on 26 and 27 Nov.', bodyBn: 'সদর ট্রান্সপোর্টের ৳৩,২০০ ২৬ ও ২৭ নভে দুবার লেখা হয়েছে।', time: 'Fri', timeBn: 'শুক্র', unread: false, act: 'dup' },
   { id: 'n6', level: 'Info', title: 'Weekly summary', titleBn: 'সাপ্তাহিক সারাংশ', body: 'Money in Tk 92,000 · money out Tk 61,450 · 14 new records.', bodyBn: 'আয় ৳৯২,০০০ · খরচ ৳৬১,৪৫০ · ১৪টি নতুন হিসাব।', time: 'Mon', timeBn: 'সোমবার', unread: false, act: '' },
+];
+
+// Research · shops that sell the same things nearby. Fictional. `gx`, `gy` place each one on the map (one cell is about 320 m).
+export type Has = 'denim' | 'credit' | 'delivery' | 'late' | 'uniform';
+export const rivals: { id: string; name: string; nameBn: string; short: string; shortBn: string; gx: number; gy: number; far: string; farBn: string; twill: number; has: Has[]; note: string; noteBn: string }[] = [
+  { id: 'bismillah', name: 'Bismillah Fabrics', nameBn: 'বিসমিল্লাহ ফেব্রিক্স', short: 'Bismillah', shortBn: 'বিসমিল্লাহ', gx: 1, gy: -2, far: '700 m away', farBn: '৭০০ মিটার দূরে', twill: 372, has: ['delivery'], note: 'the cheapest, cash only', noteBn: 'সবচেয়ে সস্তা, শুধু নগদে' },
+  { id: 'nur', name: 'Nur Textiles', nameBn: 'নূর টেক্সটাইলস', short: 'Nur', shortBn: 'নূর', gx: -3, gy: 0, far: '950 m away', farBn: '৯৫০ মিটার দূরে', twill: 385, has: ['denim', 'credit', 'late'], note: 'most like you, open until 10 pm', noteBn: 'সবচেয়ে বেশি আপনার মতো, রাত ১০টা পর্যন্ত খোলা' },
+  { id: 'maa', name: 'Maa Cloth Store', nameBn: 'মা বস্ত্রালয়', short: 'Maa', shortBn: 'মা', gx: 1, gy: 3, far: '1 km away', farBn: '১ কিমি দূরে', twill: 378, has: ['credit'], note: 'small, sells twill only', noteBn: 'ছোট দোকান, শুধু টুইল বেচে' },
+  { id: 'online', name: 'Online wholesale', nameBn: 'অনলাইন পাইকারি', short: 'Online', shortBn: 'অনলাইন', gx: 4, gy: -1, far: 'store 1.3 km away', farBn: '১.৩ কিমি দূরে গুদাম', twill: 390, has: ['denim', 'delivery', 'late'], note: 'delivers in two days', noteBn: 'দুই দিনে পৌঁছে দেয়' },
 ];

@@ -15,6 +15,7 @@ export const STOPS: Stop[] = [
   { tab: 'counter', at: 'counter', en: 'When someone pays, the phone tells you who, and how much.', bn: 'কেউ টাকা দিলে ফোন বলে দেয়, কে দিল আর কত দিল।', act: () => { live.pay(); } },
   { tab: 'goals', at: 'goals', en: 'Save for Eid or a new machine, a few notes at a time.', bn: 'ঈদ বা নতুন মেশিনের জন্য একটু একটু করে জমান।', act: () => live.save('eid', 500) },
   { tab: 'stock', at: 'stock', en: 'See which shelf empties first, and if you can afford to refill it.', bn: 'কোন মাল আগে ফুরাবে দেখুন, আর কেনার টাকা থাকবে কি না।' },
+  { tab: 'research', at: 'research', en: 'It looks at the shops around you and shows how you can earn more.', bn: 'আশপাশের দোকান দেখে জানায়, কীভাবে আপনার আয় বাড়তে পারে।', act: () => document.querySelector<HTMLElement>('.rs-side > .btn')?.click() },
   { tab: 'loans', at: 'loans', en: 'It turns every loan offer into its true yearly cost.', bn: 'প্রতিটি ঋণের আসল খরচ কত, সোজা করে দেখায়।' },
   { tab: 'passport', at: 'passport', en: 'And your own records become a paper the bank can trust.', bn: 'আর আপনার রোজকার হিসাবই হয়ে যায় ব্যাংকের কাছে আপনার পরিচয়।' },
 ];

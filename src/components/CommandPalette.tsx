@@ -27,6 +27,7 @@ const ITEMS: Item[] = [
   { id: 'story', group: 'page', en: 'Your month', bn: 'মাসের গল্প', icon: 'eye', href: '#/app/story', keys: 'story november summary' },
   { id: 'loans', group: 'page', en: 'Loans', bn: 'ঋণ', icon: 'bank', href: '#/app/loans', keys: 'rin interest flat' },
   { id: 'insights', group: 'page', en: 'Insights', bn: 'ইনসাইট', icon: 'chart', href: '#/app/insights', keys: 'margin price' },
+  { id: 'research', group: 'page', en: 'Research', bn: 'ব্যবসার গবেষণা', icon: 'globe', href: '#/app/research', keys: 'competitor rival nearby market profit gobeshona' },
   { id: 'passport', group: 'page', en: 'Passport', bn: 'পাসপোর্ট', icon: 'shield', href: '#/app/passport', keys: 'credit lender' },
   { id: 'alerts', group: 'page', en: 'Alerts', bn: 'সতর্কতা', icon: 'bell', href: '#/app/alerts', keys: 'warning notification' },
   { id: 'assistant', group: 'page', en: 'Ask your books', bn: 'হিসাবকে জিজ্ঞেস করুন', icon: 'chat', href: '#/app/assistant', keys: 'assistant chat question' },

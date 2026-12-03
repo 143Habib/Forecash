@@ -99,6 +99,7 @@ export function Today() {
 
         <div className="lv-chips">
           <button onClick={startTour}><Icon name="spark" size={17} /> {bn ? '১ মিনিটের ট্যুর' : 'One-minute tour'}</button>
+          <a href="#/app/research"><Icon name="globe" size={17} /> {bn ? 'ব্যবসার গবেষণা' : 'Research'}</a>
           <a href="#/app/story"><Icon name="eye" size={17} /> {bn ? 'মাসের গল্প' : 'Your month'}</a>
           <button onClick={() => live.simple(true)}><Icon name="grid" size={17} /> {bn ? 'সহজ পাতা' : 'Simple view'}</button>
         </div>

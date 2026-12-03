@@ -34,6 +34,7 @@ Built for owners who may not read comfortably: every key fact comes as **a pictu
 | **Bills to pay** | Supplier bills, a possible duplicate flagged, two-person approval, and a letter asking for more time |
 | **Salaries** | Staff pay, an Eid bonus preview, and what the employee's payslip looks like |
 | **Loans** | Offers compared by true yearly cost, an offer reader, a Murabaha converter, and which offers cover the gap |
+| **Research** | Three questions, then the shops nearby on a map, where you are ahead or behind, what to do and what not to do with the monthly effect in taka, the first day your cash can carry the idea, and the source and date of every fact |
 | **Insights** | Margins and break-even, a price test, growth, a business score, market watch and three ways forward |
 | **Passport** | A signed summary of the owner's cash discipline, its expiry and revoke flow, and what a lender sees |
 | **Alerts** | An inbox with one action per alert, and the rules for when Forecash speaks up |
@@ -89,13 +90,15 @@ Nothing below exists in this repository yet; it is the plan the team will build 
 - Forecasting of daily cash balance from the business's own history
 - Bangla and Banglish voice and photo input turned into draft entries that the owner confirms
 - Loan cost calculation from the lender's stated terms
+- Business research: an AI search of public pages for similar shops nearby, with the source and date of every fact; our own code works out what each move earns or loses
+- A signed cash-flow passport with a QR check
 - Every AI tool or API used will be listed in the section below when it is added
 
 ## AI tools and external services used
 
 | Tool | Used for |
 | --- | --- |
-| Claude Code (Anthropic) | Helped write the interface code, the 3D scene, the Android shell, the logo drawing, the sample data and this README, under the team's direction and review |
+| Claude Code (Anthropic) | Helped write the interface code, the 3D scene, the Android shell, the logo drawing, the sample data, this README and the pitch deck, under the team's direction and review |
 | Microsoft neural voice `bn-BD-NabanitaNeural`, through the `edge-tts` tool | **AI-generated voice:** the Bangla read-aloud clips in `public/voice` were made with it once, before publishing. The site itself does not call it |
 | The device's own speech synthesis | English read-aloud, and Bangla text with no recorded clip. Only voices installed on the device are used |
 | Vercel | Static hosting |

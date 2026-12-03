@@ -234,7 +234,7 @@ export function LandingMore() {
   return (
     <>
       <Scene id="impact" side="left">
-        <p className="huge">{bn ? '৭৮ লাখ+' : '7.8 million+'}</p>
+        <p className="huge">{bn ? '৭১.৬ লাখ' : '7.16 million'}</p>
         <h2>{bn ? 'ছোট ব্যবসা জ্বালিয়ে রাখে এই দেশের আলো।' : 'small businesses keep these lights on.'}</h2>
         <p>{bn ? 'মুদি, চায়ের দোকান, দর্জি, ফেরিওয়ালা, মেরামতের দোকান। বেশিরভাগের হিসাব খাতায় আর মাথায়। সামনের মাসটা আগে দেখা গেলে অনেক ধার আর নিতে হয় না।' : 'Grocers, tea stalls, tailors, vendors, repair shops. Most keep their books on paper and in their heads. See next month early, and many loans never need to happen.'}</p>
         <p className="sdg">{bn ? 'জাতিসংঘের টেকসই উন্নয়ন লক্ষ্য ৮.৩: ছোট ব্যবসার বৃদ্ধি আর ন্যায্য আর্থিক সেবা।' : 'UN Sustainable Development Goal 8.3: growth of small businesses, with fair access to finance.'}</p>

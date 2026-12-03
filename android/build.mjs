@@ -8,7 +8,7 @@ import { join, relative, resolve, sep } from 'node:path';
 
 const { JAVA_HOME, ANDROID_BUILD_TOOLS: T, ANDROID_JAR: JAR, APK_KEYSTORE: KS, APK_KEY_PASSWORD_FILE: PW } = process.env;
 for (const [k, v] of Object.entries({ JAVA_HOME, ANDROID_BUILD_TOOLS: T, ANDROID_JAR: JAR, APK_KEYSTORE: KS, APK_KEY_PASSWORD_FILE: PW })) if (!v) throw new Error(`${k} is not set`);
-const VERSION = { code: '3', name: '1.2' };
+const VERSION = { code: '4', name: '1.3' };
 const here = resolve('android'), out = join(here, 'out'), run = (cmd, ...a) => execFileSync(cmd, a, { stdio: 'inherit' });
 const java = (...a) => run(join(JAVA_HOME, 'bin', 'java'), ...a), files = (d, e) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith(e)).map((f) => join(d, f));
 

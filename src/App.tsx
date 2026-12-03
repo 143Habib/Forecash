@@ -5,7 +5,7 @@ import { GetApp } from './components/GetApp';
 import type { Tab } from './screens/Shell';
 import { bootReady } from './boot';
 
-const TABS: Tab[] = ['today', 'add', 'assistant', 'radar', 'customers', 'counter', 'goals', 'stock', 'story', 'bills', 'payroll', 'loans', 'insights', 'passport', 'alerts', 'activity', 'settings', 'setup'];
+const TABS: Tab[] = ['today', 'add', 'assistant', 'radar', 'customers', 'counter', 'goals', 'stock', 'story', 'bills', 'payroll', 'loans', 'insights', 'research', 'passport', 'alerts', 'activity', 'settings', 'setup'];
 
 let Page: typeof import('./AppPage').AppPage | null = null;
 /** Fetch the app once. After a new release the old file is gone, so when someone is waiting for it, one reload picks up the new one. */

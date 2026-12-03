@@ -24,13 +24,14 @@ import { Counter } from './Counter';
 import { Goals } from './Goals';
 import { Stock } from './Stock';
 import { Story } from './Story';
+import { Research } from './Research';
 import { canGetApp, openGetApp } from '../components/GetApp';
 import { Tour, startTour } from '../components/Tour';
 
-export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'counter' | 'goals' | 'stock' | 'story' | 'bills' | 'payroll' | 'loans' | 'insights' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
+export type Tab = 'today' | 'add' | 'assistant' | 'radar' | 'customers' | 'counter' | 'goals' | 'stock' | 'story' | 'bills' | 'payroll' | 'loans' | 'insights' | 'research' | 'passport' | 'alerts' | 'activity' | 'settings' | 'setup';
 
-// The five things people came for; everything else waits under More.
-const FIRST: Tab[] = ['today', 'add', 'radar', 'customers', 'assistant'];
+// The six things people came for; everything else waits under More.
+const FIRST: Tab[] = ['today', 'add', 'radar', 'customers', 'research', 'assistant'];
 
 const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: string; subBn: string }[] = [
   { tab: 'today', label: 'Today', icon: 'today', sub: 'Your cash this morning', subBn: 'আজ সকালের ক্যাশ' },
@@ -38,6 +39,7 @@ const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: strin
   { tab: 'assistant', label: 'Ask your books', labelBn: 'হিসাবকে জিজ্ঞেস করুন', icon: 'chat', sub: 'Ask in Bangla, Banglish or English', subBn: 'বাংলা, বাংলিশ বা ইংরেজিতে জিজ্ঞেস করুন' },
   { tab: 'radar', label: 'Look ahead', icon: 'radar', sub: 'The next 30 days, and how to fix a gap', subBn: 'আগামী ৩০ দিন ও ঘাটতির সমাধান' },
   { tab: 'customers', label: 'Customers', icon: 'users', sub: 'Who owes you, and when they really pay', subBn: 'কার কাছে কত বাকি' },
+  { tab: 'research', label: 'Research', labelBn: 'ব্যবসার গবেষণা', icon: 'globe', sub: 'Shops near you, and how to earn more', subBn: 'আশপাশের দোকান, আর আয় বাড়ানোর পথ' },
   { tab: 'counter', label: 'Shop counter', labelBn: 'দোকানের কাউন্টার', icon: 'phone', sub: 'The phone says who paid', subBn: 'কে টাকা দিল, ফোন বলে দেয়' },
   { tab: 'goals', label: 'Goal boxes', labelBn: 'লক্ষ্যের বাক্স', icon: 'star', sub: 'Save a few notes at a time', subBn: 'একটু একটু করে জমান' },
   { tab: 'stock', label: 'Stock', labelBn: 'মালের তাক', icon: 'shop', sub: 'What runs out first, and can you refill it', subBn: 'কী আগে ফুরাবে, কিনতে পারবেন কি না' },
@@ -55,7 +57,7 @@ const NAV: { tab: Tab; label: string; labelBn?: string; icon: string; sub: strin
 
 const SCREENS: Record<Tab, () => React.JSX.Element> = {
   today: Today, add: AddRecords, assistant: Assistant, radar: Radar, customers: Customers, counter: Counter, goals: Goals, stock: Stock, story: Story, bills: Bills, payroll: Payroll,
-  loans: Loans, insights: Insights, passport: Passport, alerts: Alerts, activity: Activity, settings: Settings, setup: Setup,
+  loans: Loans, insights: Insights, research: Research, passport: Passport, alerts: Alerts, activity: Activity, settings: Settings, setup: Setup,
 };
 
 // On phones: two on each side of the one thing people do most.

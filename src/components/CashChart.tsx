@@ -94,7 +94,7 @@ export function CashChart({ series: input, markBreach = true, domain }: { series
       {input.slice(1).map((s) => <path key={s.name} d={path(s.values)} fill="none" style={{ stroke: s.color }} className="other" />)}
       {road('down')}{road('up')}
       <line x1={PAD.l} x2={W - PAD.r} y1={y(RESERVE)} y2={y(RESERVE)} className="reserve" />
-      <text x={x(days * 0.5)} y={y(RESERVE) - 9} textAnchor="middle" className="reserve-label">{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'} {taka(RESERVE, lang)}</text>
+      <text x={x(days * 0.5)} y={y(RESERVE) + (breach < 0 ? 19 : -9)} textAnchor="middle" className="reserve-label">{lang === 'bn' ? 'নিরাপদ সীমা' : 'Safe limit'} {taka(RESERVE, lang)}</text>
       {markBreach && breach > 0 && (
         <g className="breach">
           <line x1={x(breach)} x2={x(breach)} y1={y(RESERVE)} y2={y(first[breach])} />

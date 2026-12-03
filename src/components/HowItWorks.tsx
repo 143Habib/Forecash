@@ -29,6 +29,12 @@ export const FLOWS: Record<string, Step[]> = {
     { who: 'server', en: 'Before you order, it puts the supplier’s bill on its real date and checks every day after it.', bn: 'অর্ডারের আগে সরবরাহকারীর বিল ঠিক তারিখে বসিয়ে পরের প্রতিটি দিন দেখে।' },
     { who: 'you', en: 'You place the order yourself, if the month can carry it.', bn: 'মাসটা সামলাতে পারলে অর্ডার আপনিই দেন।' },
   ],
+  research: [
+    { who: 'you', en: 'Answer three questions. Products, prices and sales are already in your books.', bn: 'তিনটি প্রশ্নের উত্তর দিন। পণ্য, দাম ও বিক্রি আপনার খাতাতেই আছে।' },
+    { who: 'server', en: 'The AI searches public pages and maps for shops like yours, and keeps the source and date of every fact.', bn: 'AI খোলা ওয়েব পাতা আর ম্যাপে আপনার মতো দোকান খোঁজে, প্রতিটি তথ্যের উৎস ও তারিখ রাখে।' },
+    { who: 'server', en: 'Our own code, not the AI, works out what each move earns or loses and tests it on your next 30 days.', bn: 'কোন কাজে কত লাভ বা ক্ষতি, তা AI নয়, আমাদের কোড হিসাব করে আর আপনার আগামী ৩০ দিনে মেলায়।' },
+    { who: 'you', en: 'You decide. Nothing is ordered, sent or changed for you.', bn: 'সিদ্ধান্ত আপনার। আপনার হয়ে কিছু কেনা, পাঠানো বা বদলানো হয় না।' },
+  ],
   due: [
     { who: 'you', en: 'Pick the customer and tap the notes.', bn: 'গ্রাহক বাছুন, নোটে চাপুন।' },
     { who: 'server', en: 'Writes it in the dues book and prepares a message in the customer’s language.', bn: 'বাকির খাতায় লেখে, গ্রাহকের ভাষায় একটা বার্তা বানায়।' },
