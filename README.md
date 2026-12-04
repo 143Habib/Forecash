@@ -228,8 +228,10 @@ The signing key is not in this repository, so your build must be signed with you
 
 | Tool | Used for |
 | :-- | :-- |
-| **Claude Code** (Anthropic) | Helped write the interface code, the 3D scene, the Android shell, the logo drawing, the sample data, this README with its diagrams, and the pitch deck, under the team's direction and review |
+| **Claude Code** (Anthropic) | Helped write the interface code, the 3D scene, the Android shell, the logo drawing, the sample data, this README with its diagrams, and the pitch deck. The team did the idea, research, design decisions, testing and review, and worked on the code alongside it |
 | **Microsoft neural voice** `bn-BD-NabanitaNeural`, through the `edge-tts` tool | **AI-generated voice:** the Bangla read-aloud clips in `public/voice` were made with it once, before publishing. The site itself does not call it |
+| **VoiceStudio** (OmniVoice model by k2-fsa, Han Zhu and coauthors, CC-BY-NC; tokenizer by Boson AI and Meta) | **AI-generated audio:** the English narration of the Round 1 video. Not used in the app |
+| **three.js, Adobe After Effects, Python, FFmpeg**, with help from **Claude Code** | The Round 1 video: 3D scenes, motion graphics, editing, music and sound effects, made by the team. The app screens are recordings of this prototype with sample data |
 | **The device's own speech** | English read-aloud, and Bangla text with no recorded clip. Only voices installed on the device are used |
 | **Vercel** | Static hosting |
 
