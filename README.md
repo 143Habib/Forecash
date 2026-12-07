@@ -23,7 +23,7 @@
 
 </div>
 
-Forecash is an AI cash-flow copilot for small and growing businesses in Bangladesh. It warns an owner **weeks before cash runs short**, builds a rescue plan from the business's own records, and shows the **true cost of every loan**. It speaks Bangla, Banglish and English, and it never moves money.
+Forecash is an AI cash-flow copilot for small and growing businesses in Bangladesh. It warns an owner **weeks before cash runs short**, builds a rescue plan from the business's own records, and shows the **true cost of every loan**. It speaks Bangla, Banglish and English, and it never moves money..
 
 | Team | Competition | Track | SDG target |
 | :-: | :-: | :-: | :-: |
